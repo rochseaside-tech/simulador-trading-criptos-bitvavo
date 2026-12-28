@@ -4,8 +4,10 @@ Aquí GitHub es de mentira: un repositorio en una carpeta y un servidor que resp
 """
 import base64
 import contextlib
+import heapq
 import io
 import json
+import random
 import re
 import shutil
 import subprocess
@@ -56,12 +58,20 @@ class GitHubFalso(ThreadingHTTPServer):
     def __init__(self, reloj):
         super().__init__(("127.0.0.1", 0), _Peticion)
         self.reloj, self.issues, self.comentarios, self.archivos, self.peticiones, self.roto = reloj, [], [], {}, [], False
+        self.revisiones, self.desactivada = [], False
         threading.Thread(target=self.serve_forever, kwargs={"poll_interval": 0.02}, daemon=True).start()
 
     def nueva(self, quien, titulo, texto):
         self.issues.append({"number": len(self.issues) + 1, "title": titulo, "body": texto, "state": "open", "user": {"login": quien},
                             "created_at": datetime.fromtimestamp(self.reloj.t, timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")})
         return self.issues[-1]
+
+    def revision(self, resultado=None):
+        """GitHub pone en marcha la tarea. Las peticiones de otras personas también dejan una, pero saltada."""
+        n = len(self.revisiones) + 1
+        self.revisiones.append({"id": 1000 + n, "run_number": n, "conclusion": resultado,
+                                "run_started_at": datetime.fromtimestamp(self.reloj.t, timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")})
+        return 1000 + n
 
     def hacer(self, metodo, ruta, consulta, cuerpo):
         if not ruta.startswith(f"/repos/{REPO}/"):
@@ -78,6 +88,13 @@ class GitHubFalso(ThreadingHTTPServer):
         if m and metodo == "PATCH":
             self.issues[int(m[1]) - 1].update(cuerpo)
             return 200, {}
+        m = re.fullmatch(r"/actions/runs/(\d+)", ruta)
+        if m and metodo == "GET":
+            return 200, self.revisiones[int(m[1]) - 1001]
+        if (metodo, ruta) == ("GET", "/actions/workflows/simulador.yml/runs"):
+            return 200, {"workflow_runs": self.revisiones[::-1][:int(consulta["per_page"][0])]}
+        if (metodo, ruta, cuerpo) == ("POST", "/actions/workflows/simulador.yml/dispatches", {"ref": "main"}) and not self.desactivada:
+            return 200, self.revision()
         if metodo == "PUT" and ruta.startswith("/contents/") and ruta not in self.archivos:
             self.archivos[ruta] = base64.b64decode(cuerpo["content"]).decode()
             return 201, {}
@@ -582,6 +599,78 @@ class Marcha(unittest.TestCase):
             self.assertIn("::error::Esta revisión no se ha podido hacer: algo", s.getvalue())
         finally:
             en_github.vuelta, en_github.datetime = original, fecha
+
+
+class Reloj(unittest.TestCase):
+    """Lo que lo mantiene en marcha: al acabar cada revisión se espera diez minutos y se pide la siguiente."""
+
+    def setUp(self):
+        self.hora = RelojFalso()
+        self.gh = GitHubFalso(self.hora)
+        self.addCleanup(self.gh.server_close)
+        self.addCleanup(self.gh.shutdown)
+
+    def suena(self, numero):
+        """El reloj de esa revisión. Devuelve (cuántas revisiones nuevas pide, lo que cuenta)."""
+        gh, antes, salida = en_github.GitHub(f"http://127.0.0.1:{self.gh.server_port}", REPO, PERMISO), len(self.gh.revisiones), io.StringIO()
+        gh.esperas = ()
+        with contextlib.redirect_stdout(salida):
+            self.assertEqual(en_github.reloj(gh, numero, "main", self.hora.local), 0)
+        return len(self.gh.revisiones) - antes, salida.getvalue()
+
+    def test_pasados_diez_minutos_pide_la_siguiente(self):
+        una = self.gh.revision()
+        self.hora.t += 11 * MINUTO
+        self.assertEqual(self.suena(una)[0], 1)
+
+    def test_sin_temporizador_no_se_desboca(self):
+        una = self.gh.revision()
+        self.hora.t += MINUTO
+        pedidas, texto = self.suena(una)
+        self.assertEqual(pedidas, 0)
+        self.assertIn("marca «Wait timer», escribe 10 y guarda", texto)
+
+    def test_si_la_has_parado_a_proposito_no_insiste(self):
+        una = self.gh.revision()
+        self.gh.desactivada = True
+        self.hora.t += 11 * MINUTO
+        self.assertEqual(self.suena(una)[0], 0)
+
+    def test_si_github_falla_no_se_calla(self):
+        una = self.gh.revision()
+        self.gh.roto = True
+        self.hora.t += 11 * MINUTO
+        with self.assertRaises(en_github.urllib.error.HTTPError):
+            self.suena(una)
+
+    def test_otra_persona_no_puede_pararlo(self):
+        una = self.gh.revision()
+        for _ in range(5):
+            self.gh.revision("skipped")                                    # ha escrito alguien que no es quien creó el proyecto
+        self.hora.t += 11 * MINUTO
+        self.assertEqual(self.suena(una)[0], 1)
+
+    def test_un_dia_entero_con_ordenes_sueltas_nunca_para_ni_se_duplica(self):
+        azar, fin = random.Random(5), T0 + DIA
+        ordenes = [(T0 + azar.uniform(0, DIA), "mía") for _ in range(30)] + [(T0 + azar.uniform(0, DIA), "ajena") for _ in range(30)]
+        cola, empiezan, por_reloj = [(T0, "mía"), *ordenes], [], 0
+        heapq.heapify(cola)
+        while cola and cola[0][0] < fin:
+            self.hora.t, que = heapq.heappop(cola)
+            if que == "ajena":
+                self.gh.revision("skipped")
+                continue
+            if que == "mía":
+                nueva = self.gh.revision()
+            elif self.suena(que)[0]:
+                nueva, por_reloj = 1000 + len(self.gh.revisiones), por_reloj + 1
+            else:
+                continue
+            empiezan.append(self.hora.t)
+            heapq.heappush(cola, (self.hora.t + 11 * MINUTO, nueva))       # un minuto de trabajo y diez de espera
+        self.assertLessEqual(max(b - a for a, b in zip(empiezan, empiezan[1:])), 11 * MINUTO + 1)
+        self.assertLessEqual(por_reloj, DIA / (11 * MINUTO))               # un solo reloj, por muchas órdenes que haya habido
+        self.assertGreater(por_reloj, 100)
 
 
 if __name__ == "__main__":

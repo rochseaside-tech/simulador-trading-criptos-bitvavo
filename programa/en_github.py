@@ -1,7 +1,8 @@
 """Una vuelta del simulador en los ordenadores de GitHub, sin que haga falta ningún aparato encendido.
 
 Cada pocos minutos: trae las carteras, mira los precios públicos de Bitvavo, hace trabajar a las cuatro carteras ficticias,
-cumple lo que hayas enviado desde el móvil, lo guarda todo y deja preparado el panel para publicarlo.
+cumple lo que hayas enviado desde el móvil, lo guarda todo y deja preparado el panel para publicarlo. Diez minutos después,
+el reloj (`en_github.py reloj`) pide la revisión siguiente.
 
 LÍMITES, A PROPÓSITO:
   - Con Bitvavo solo habla `simulador/bitvavo.py`: consultas públicas, sin claves y sin forma de enviar órdenes.
@@ -44,6 +45,8 @@ RAMA = "carteras"                       # aquí se guardan, aparte del programa
 CADUCA = 3600                           # una orden que llega más tarde ya no refleja lo que querías
 MAXIMO_PETICION = 20_000
 TABLON = "Avisos del simulador"
+TAREA = "simulador.yml"                 # la tarea de GitHub que el reloj vuelve a pedir
+ESPERA_MINIMA = 4 * 60                  # si el reloj suena antes, es que nadie le ha puesto el temporizador
 ROBOT = {"NAME": "github-actions[bot]", "EMAIL": "41898282+github-actions[bot]@users.noreply.github.com"}
 
 
@@ -156,6 +159,16 @@ class GitHub:
                                      "llega a una de tus salidas o el bot compra, vende o se pausa. Todo con dinero ficticio.\n\n"
                                      "Si no quieres más avisos, pulsa «Unsubscribe» en esta página."})
         self._pedir("POST", f"/issues/{tablon['number']}/comments", {"body": f"@{self.duena} {texto}"})
+
+    def revision(self, numero: int) -> dict:
+        return self._pedir("GET", f"/actions/runs/{numero}")
+
+    def revisiones(self) -> list:
+        """Las cien últimas, de la más nueva a la más antigua."""
+        return self._pedir("GET", f"/actions/workflows/{TAREA}/runs?per_page=100")["workflow_runs"]
+
+    def pedir_otra(self, rama: str):
+        self._pedir("POST", f"/actions/workflows/{TAREA}/dispatches", {"ref": rama})
 
     def guardar_texto(self, ruta: str, texto: str, mensaje: str):
         self._pedir("PUT", f"/contents/{ruta}", {"message": mensaje, "content": base64.b64encode(texto.encode()).decode()})
@@ -301,8 +314,43 @@ def vuelta(gh: GitHub, almacen: Almacen, fuente, config: Path, sitio: Path, espe
         sin_estropear_nada(gh.guardar_texto, *semanal, f"Resumen semanal del {momento[:10]}")
 
 
+# ---------- el reloj ----------
+
+def por_que_no(esta: dict, todas: list, ahora: float) -> str | None:
+    """Nada si toca pedir otra revisión. Si no, el motivo.
+
+    Solo sigue la revisión más nueva. Si siguieran todas, cada orden enviada desde el móvil añadiría un reloj más, sin fin.
+    """
+    if ahora - datetime.strptime(esta["run_started_at"], "%Y-%m-%dT%H:%M:%S%z").timestamp() < ESPERA_MINIMA:
+        return "Falta el temporizador. Ponlo una sola vez: en Settings, Environments, «reloj», marca «Wait timer», escribe 10 y guarda."
+    # las saltadas son peticiones de otras personas, que no se atienden: no deben parar el reloj
+    if any(r["run_number"] > esta["run_number"] and r["conclusion"] not in ("skipped", "cancelled", "startup_failure") for r in todas):
+        return "Ya hay una revisión más nueva, y su reloj es el que cuenta."
+    return None
+
+
+def reloj(gh: GitHub, numero: int, rama: str, ahora=time.time) -> int:
+    no = por_que_no(gh.revision(numero), gh.revisiones(), ahora())
+    if no:
+        di(f"::notice::{no}")
+        return 0
+    try:
+        gh.pedir_otra(rama)
+    except urllib.error.HTTPError as e:
+        if e.code != 422:
+            raise                       # que GitHub avise por correo: el reloj se ha parado
+        di("::warning::La tarea está desactivada, así que no se pide otra revisión.")
+        return 0
+    di("Pedida la siguiente revisión.")
+    return 0
+
+
 def main() -> int:
     salidas = os.environ.get("GITHUB_OUTPUT")
+    if sys.argv[1:] == ["reloj"]:
+        gh = GitHub(os.environ.get("GITHUB_API_URL", "https://api.github.com"), os.environ["GITHUB_REPOSITORY"], os.environ["GITHUB_TOKEN"])
+        gh.esperas = (5, 20, 60, 90)    # con calma: si esto falla, no hay siguiente revisión
+        return reloj(gh, int(os.environ["GITHUB_RUN_ID"]), os.environ["GITHUB_REF_NAME"])
     try:
         gh = GitHub(os.environ.get("GITHUB_API_URL", "https://api.github.com"), os.environ["GITHUB_REPOSITORY"], os.environ["GITHUB_TOKEN"])
         vuelta(gh, Almacen(BASE, BASE / "estado"), Bitvavo(), BASE / "configuracion.txt", BASE / "sitio")

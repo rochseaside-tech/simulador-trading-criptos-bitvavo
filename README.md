@@ -19,7 +19,11 @@ Cuando una orden se hace, el precio llega a una de tus salidas o el bot hace alg
 
 ## Pararlo y volver a ponerlo en marcha
 
-En la pestaña [Actions](../../actions/workflows/simulador.yml), pulsa los tres puntos y «Disable workflow». Con «Enable workflow» vuelve. No se pierde nada.
+En la pestaña [Actions](../../actions/workflows/simulador.yml), pulsa los tres puntos y «Disable workflow». No se pierde nada.
+
+Para que vuelva, o si ves que lleva horas parado, pulsa «Enable workflow» si aparece, después «Run workflow» y el botón verde.
+
+Lo que lo mantiene en marcha es un temporizador que se pone una sola vez: en [Settings, Environments](../../settings/environments), dentro de «reloj», marca «Wait timer», escribe 10 y guarda.
 
 ## Lo que conviene saber
 

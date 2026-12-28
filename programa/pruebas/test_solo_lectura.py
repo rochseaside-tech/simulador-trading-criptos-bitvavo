@@ -120,7 +120,9 @@ class VersionDeGitHub(unittest.TestCase):
         self.assertNotIn("secrets.", t)
         self.assertIn("github.event.issue.user.login == github.repository_owner", t)
         self.assertIsNone(re.search(r"event\.issue\.(title|body)|event\.comment|pull_request", t))
-        self.assertEqual(re.findall(r"^\s+run: (.*)$", t, re.M), ["python3 -B -m unittest discover -s programa/pruebas", "python3 -B programa/en_github.py"])
+        self.assertEqual(re.findall(r"^\s+run: (.*)$", t, re.M), [
+            "python3 -B -m unittest discover -s programa/pruebas", "python3 -B programa/en_github.py", "python3 -B programa/en_github.py reloj"])
+        self.assertIn("if: ${{ !cancelled() && needs.revisar.result != 'skipped' }}", t)          # nadie de fuera pone en hora el reloj
         self.assertTrue(all(u.startswith("actions/") for u in re.findall(r"uses: (\S+)", t)))
 
 

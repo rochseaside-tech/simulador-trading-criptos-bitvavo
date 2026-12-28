@@ -1,23 +1,19 @@
-# Lo que hace que el simulador funcione solo. GitHub lo pone en marcha cada diez minutos y cada vez que envías algo desde el móvil:
+# Lo que hace que el simulador funcione solo. Se pone en marcha cada diez minutos y cada vez que envías algo desde el móvil:
 # mira los precios, hace trabajar a las cuatro carteras ficticias, las guarda y publica el panel.
 #
-# Para pararlo: pestaña «Actions», «Simulador», los tres puntos y «Disable workflow». Con «Enable workflow» vuelve.
+# Para pararlo: pestaña «Actions», «Simulador», los tres puntos y «Disable workflow».
+# Para que vuelva: «Enable workflow», después «Run workflow» y el botón verde.
 name: Simulador
 run-name: ${{ github.event_name == 'issues' && 'Petición desde el móvil' || github.event_name == 'push' && 'Programa actualizado' || 'Revisión de precios' }}
 
 on:
   schedule:
-    - cron: "4,14,24,34,44,54 * * * *"     # lejos de las horas en punto, que es cuando GitHub más se retrasa
+    - cron: "7,17,27,37,47,57 * * * *"     # el programador de GitHub se salta muchas: por eso está también el reloj de abajo
   issues:
     types: [opened]
   push:
     branches: [main]
   workflow_dispatch:
-
-# De una en una y sin perder ninguna: las carteras solo las puede tocar una revisión a la vez.
-concurrency:
-  group: simulador
-  queue: max
 
 # Permisos solo sobre este repositorio, que caducan al acabar cada revisión. No hay ninguna clave guardada.
 permissions:
@@ -33,6 +29,9 @@ jobs:
     if: github.event_name != 'issues' || github.event.issue.user.login == github.repository_owner
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    concurrency:                           # de una en una y sin perder ninguna: las carteras solo las toca una revisión a la vez
+      group: simulador
+      queue: max
     environment:
       name: github-pages
       url: ${{ steps.publicar.outputs.page_url }}
@@ -64,3 +63,24 @@ jobs:
         if: steps.revision.outputs.publicar == 'si'
         continue-on-error: true            # si la publicación tropieza, la siguiente revisión lo arregla
         uses: actions/deploy-pages@v5
+
+  # Al acabar cada revisión, espera diez minutos y pide la siguiente. La espera la pone el entorno «reloj», con su «Wait timer»
+  # (Settings, Environments), y mientras tanto no hay ningún ordenador ocupado. Sin ese temporizador no pide nada, para no desbocarse.
+  reloj:
+    name: Reloj
+    needs: revisar
+    if: ${{ !cancelled() && needs.revisar.result != 'skipped' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: reloj
+    permissions:
+      contents: read
+      actions: write        # pedir la siguiente revisión
+    steps:
+      - name: Traer el programa
+        uses: actions/checkout@v7
+
+      - name: Pedir la siguiente revisión
+        run: python3 -B programa/en_github.py reloj
+        env:
+          GITHUB_TOKEN: ${{ github.token }}

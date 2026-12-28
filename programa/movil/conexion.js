@@ -212,7 +212,7 @@ export function alarma(e, parado) {
   if (e.motivo) return `Sin precios en directo. ${e.motivo}`;
   if (sinPanel) return `No consigo poner al día tu panel. Lo que ves es de las ${hora(e.revisado)}.`;
   if (retraso > e.hueco) return `GitHub lleva ${duracion(retraso)} sin revisar los precios. Mientras tanto, el bot y tus órdenes esperan. `
-    + (retraso > DIA ? 'Ponlo en marcha otra vez: en la guía tienes cómo.' : 'Suele arreglarse solo.');
+    + (retraso > 3 * 3600 ? 'Ponlo en marcha otra vez: en la guía tienes cómo.' : 'Suele arreglarse solo.');
   return e.error_config || '';
 }
 
@@ -259,8 +259,9 @@ export const SITIO = {
     ['Tenerlo como una aplicación', [
       'En iPhone, ábrelo con Safari, pulsa el botón de compartir y «Añadir a pantalla de inicio». En Android, ábrelo con Chrome, pulsa los tres puntos y «Añadir a pantalla de inicio».']],
     ['Cómo pararlo y volver a ponerlo en marcha', [
-      'Entra en tu proyecto de GitHub, pulsa «Actions», elige «Simulador» y, en los tres puntos, «Disable workflow». Con «Enable workflow» vuelve a funcionar. No se pierde nada.',
-      'GitHub también puede pararlo por su cuenta si cree que nadie lo usa. Si aquí ves que lleva más de un día sin revisar los precios, pulsa «Enable workflow».']],
+      'Entra en tu proyecto de GitHub, pulsa «Actions», elige «Simulador» y, en los tres puntos, «Disable workflow». No se pierde nada.',
+      'Para que vuelva, pulsa «Enable workflow», después «Run workflow» y, en el cuadro que se abre, el botón verde.',
+      'Si aquí ves que lleva horas sin revisar los precios, GitHub lo ha dejado parado. Basta con «Run workflow». También se despierta solo cuando envías una orden.']],
   ],
   enlace: [`${GITHUB}/actions`, 'Abrir mi proyecto en GitHub'],
 };

@@ -57,8 +57,8 @@ def probar(velas: list, inicio: int, fin: int, regla: Regla, tasa: Decimal, inic
            reanudar: bool = False) -> Tramo:
     """Simula de la vela `inicio` a la `fin` (sin incluir). Las medias usan también las velas anteriores.
 
-    Cuando la cartera cae lo bastante para la pausa, el bot vende y se para. Con `reanudar` se supone
-    que alguien pulsa «Reanudar» en ese momento: el máximo vuelve a contar desde ahí.
+    Cuando la cartera cae lo bastante para el freno, el bot vende. Con `reanudar`, el máximo vuelve a contar desde ahí
+    y sigue con la próxima señal; si no, se queda parado para siempre.
     """
     t = Tramo(velas[inicio].inicio, velas[fin - 1].inicio + H4)
     senales = cruces([v.cierre for v in velas[:fin]], regla)
@@ -129,7 +129,7 @@ def probar(velas: list, inicio: int, fin: int, regla: Regla, tasa: Decimal, inic
 
 
 def prueba_completa(velas: list, regla: Regla, tasa: Decimal, inicial: Decimal = D("300")) -> dict:
-    """Prueba el 70 % antiguo y, por separado, el 30 % más reciente."""
+    """Prueba el 70 % antiguo y, por separado, el 30 % más reciente. De cada uno, también qué habría pasado con el otro tipo de freno."""
     minimo = regla.larga + 200
     if len(velas) < minimo:
         raise ValueError(f"Hacen falta al menos {minimo} velas para una prueba con sentido.")
@@ -137,6 +137,6 @@ def prueba_completa(velas: list, regla: Regla, tasa: Decimal, inicial: Decimal =
     tramos = {"antiguo": (regla.larga, corte), "reciente": (corte, len(velas))}
     r = {"inicial": inicial, "regla": regla, "tasa": tasa, "deslizamiento": DESLIZAMIENTO, "velas": len(velas)}
     for nombre, (a, b) in tramos.items():
-        r[nombre] = probar(velas, a, b, regla, tasa, inicial)
-        r[nombre + "_reanudando"] = probar(velas, a, b, regla, tasa, inicial, reanudar=True)
+        r[nombre] = probar(velas, a, b, regla, tasa, inicial, reanudar=regla.vuelve)
+        r[nombre + "_otro_freno"] = probar(velas, a, b, regla, tasa, inicial, reanudar=not regla.vuelve)
     return r

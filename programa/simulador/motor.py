@@ -1,8 +1,10 @@
 """El motor: mira los precios cada pocos segundos y hace trabajar a las cuatro carteras."""
 from __future__ import annotations
+import json
 import threading
 import time
 import traceback
+from dataclasses import replace
 from datetime import datetime
 from decimal import Decimal
 from pathlib import Path
@@ -70,6 +72,7 @@ class Motor:
         lat = leer_ajuste(bd, "latido")
         self._latido = float(lat) if lat else None
         self._recargar_config()
+        self._estrenar_freno()
 
     # ================= marcha y paro =================
 
@@ -524,7 +527,7 @@ class Motor:
         d = ct.datos(ct.una(self.bd, c["id"]))
         maximo = max(D(d["maximo_pausa"]), v)
         if (maximo - v) / maximo >= regla.pausa:
-            self._pausar_bot(c, d, regla, maximo, v, ahora)
+            self._salta_el_freno(c, d, regla, maximo, v, ahora)
         elif maximo != D(d["maximo_pausa"]):
             d["maximo_pausa"] = texto(maximo)
             ct.guardar_datos(self.bd, c["id"], d)
@@ -585,16 +588,29 @@ class Motor:
             ct.guardar_datos(self.bd, c["id"], d)
             self.avisar("info", f"{c['nombre']}: venta de Bitcoin por {euros(ej.total)}. Resultado: {euros(r, True)}. {motivo}", c["id"])
 
-    def _pausar_bot(self, c, d: dict, regla: Regla, maximo: Decimal, v: Decimal, ahora: float):
+    def _salta_el_freno(self, c, d: dict, regla: Regla, maximo: Decimal, v: Decimal, ahora: float):
+        """Vende todo. Después, según la regla, espera él solo la siguiente señal o se queda parado hasta que alguien lo reanude."""
         with transaccion(self.bd):
             if ct.saldo(self.bd, c["id"], "BTC")[0] > 0:
-                self._bot_vende(c, d, "Vende antes de pausarse.", ahora)
+                self._bot_vende(c, d, "Salta el freno: vende todo.", ahora)
                 d = ct.datos(ct.una(self.bd, c["id"]))
-            d["pausado_en"] = int(ahora)
+            cayo = f"su cartera cayó de {euros(maximo)} a {euros(v)}, un {porcentaje((maximo - v) / maximo)}"
+            if regla.vuelve:
+                d["frenos"], d["frenado_en"] = d.get("frenos", 0) + 1, int(ahora)
+                d["maximo_pausa"] = texto(ct.euros(self.bd, c["id"]))              # la caída vuelve a contar desde aquí
+                self.avisar("aviso", f"Ha saltado el freno del bot: {cayo}. Ha vendido todo y volverá a comprar él solo en la próxima señal.", c["id"])
+            else:
+                d["pausado_en"] = int(ahora)
+                self.bd.execute("UPDATE carteras SET estado = 'pausada' WHERE id = ?", (c["id"],))
+                self.avisar("alerta", f"El bot se ha pausado: {cayo}. No volverá a operar hasta que lo reanudes.", c["id"])
             ct.guardar_datos(self.bd, c["id"], d)
-            self.bd.execute("UPDATE carteras SET estado = 'pausada' WHERE id = ?", (c["id"],))
-            self.avisar("alerta", f"El bot se ha pausado: su cartera cayó de {euros(maximo)} a {euros(v)}, un "
-                                  f"{porcentaje((maximo - v) / maximo)}. No volverá a operar hasta que lo reanudes.", c["id"])
+
+    def _estrenar_freno(self):
+        """Un bot que todavía no ha operado pasa a volver solo tras el freno. Si ya ha operado, conserva la regla con la que empezó."""
+        c = ct.viva(self.bd, "bot")
+        if c and "vuelve" not in json.loads(c["regla"]) and not ct.totales(self.bd, c["id"])["operaciones"]:
+            with transaccion(self.bd):
+                self.bd.execute("UPDATE carteras SET regla = ? WHERE id = ?", (replace(Regla.de_json(c["regla"]), vuelve=True).a_json(), c["id"]))
 
     def reanudar_bot(self):
         with self.cerrojo, transaccion(self.bd):
@@ -641,7 +657,7 @@ class Motor:
                      for v, a, b in zip(velas, mc, ml) if b is not None][-120:]
         n = self.bd.execute("SELECT COUNT(*) n FROM carteras WHERE tipo = 'bot' AND ronda = ?", (c["ronda"],)).fetchone()["n"]
         return {"estado": c["estado"], "regla": regla, "corta": corta, "larga": larga, "serie": serie, "reglas_probadas": n,
-                "entrada": d.get("entrada"), "salida": d.get("salida"), "pausado_en": d.get("pausado_en"),
+                "entrada": d.get("entrada"), "salida": d.get("salida"), "pausado_en": d.get("pausado_en"), "frenos": d.get("frenos", 0), "frenado_en": d.get("frenado_en"),
                 "ultima_vela": ultima + H4 if ultima is not None else None,
                 "proxima_vela": ultima + 2 * H4 if ultima is not None else None,
                 "compraria": importe_de_compra(ct.euros(self.bd, c["id"]), ct.euros(self.bd, c["id"]), regla, self.config.comision_mercado)}

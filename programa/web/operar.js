@@ -3,6 +3,7 @@ import { $, S, h, poner, zona, rico, euros, precio, tanto, tasa, tono, numero, a
 import { pedir, enviar, Parado, SITIO } from './conexion.js';
 import { COLOR, MONEDAS, MOTIVOS } from './textos.js';
 import { grafico } from './graficos.js';
+import { mirar } from './cartera.js';
 
 const RANGOS = { dia: ['Un día', '24 horas'], semana: ['Una semana', '7 días'], mes: ['Un mes', '30 días'], anio: ['Un año', '12 meses'] };
 const GRANDE = matchMedia('(min-width: 1800px)');      // en monitores grandes caben a la vez gráfico, formulario y ticket
@@ -35,7 +36,7 @@ export function montar(hoja) {
   if (S.preparar) { p = { ...vacio(), ...S.preparar }; S.preparar = null; porPoner = {}; }
   z = { monedas: h('div', { class: 'monedas', role: 'group', 'aria-label': 'Moneda' }), rangos: h('div', { class: 'rangos' }),
     grafico: h('div'), lados: h('div', { class: 'lados', role: 'group', 'aria-label': 'Comprar o vender' }), formulario: h('div'), ticket: h('div', { class: 'fijo' }) };
-  hoja.append(h('div', { class: 'principal mesa' }, h('div', { class: 'mercado' }, h('h1', {}, 'Operar'), z.monedas, z.rangos, z.grafico), h('div', { class: 'orden' }, z.lados, z.formulario)),
+  hoja.append(h('div', { class: 'principal mesa' }, h('div', { class: 'mercado' }, h('h1', {}, 'Operar'), h('p', { class: 'suave opcional' }, 'Es opcional, para practicar tú. El bot va por su cuenta.'), z.monedas, z.rangos, z.grafico), h('div', { class: 'orden' }, z.lados, z.formulario)),
     h('aside', { class: 'lateral', 'aria-label': 'Ticket de la orden' }, z.ticket));
   // si el ticket es más alto que la ventana, se queda a la vista su parte de abajo, que es donde está el botón
   const ticket = z.ticket;
@@ -361,7 +362,7 @@ async function confirmar() {
       h('p', { class: `hecho-ya ${r.al_momento ? '' : 'puesta'}`, role: 'status' }, h('i', { class: 'visto' }), r.al_momento ? (r.lado === 'compra' ? 'Compra hecha' : 'Venta hecha') : 'Orden puesta, esperando su precio'),
       h('h2', {}, r.lado === 'compra' ? 'Ticket de compra' : 'Ticket de venta'),
       cuentas({ ...r, avisos: [] }),
-      h('a', { class: 'boton', href: '#/cartera' }, 'Ver mi cartera'),
+      h('a', { class: 'boton', href: '#/cartera', onclick: () => mirar('manual') }, 'Ver mi cartera'),
       h('p', { class: 'ticket-nota' }, r.lado === 'venta' ? 'Apunta en el Diario qué has aprendido.' : 'Queda guardada en tu Diario.')));
     z.ticket.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
     traerMias();

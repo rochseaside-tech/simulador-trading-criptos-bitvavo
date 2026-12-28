@@ -1,14 +1,16 @@
-// Diario: qué hice, por qué y qué aprendí.
+// Diario: cada compra y cada venta, por qué se hizo y cómo acabó.
 import { S, h, poner, euros, precio, tasa, tono, hora, diaSemana, diaHora, actualizar, mensaje } from './util.js';
-import { pedir, enviar, comoSeEnvia, SITIO } from './conexion.js';
+import { pedir, enviar, comoSeEnvia, SITIO, recordar } from './conexion.js';
 
-let z = null, d = null, filtro = 'manual', firma = '';
-const FILTROS = { manual: 'Mis operaciones', todas: 'Las de todas las carteras', avisos: 'Avisos', cortes: 'Horas sin funcionar' };
+let z = null, d = null, filtro = null, firma = '';
+const FILTROS = { bot: 'El bot', manual: 'Las mías', todas: 'Todas', avisos: 'Avisos', cortes: 'Horas sin funcionar' };
+const VACIO = { bot: 'El bot aún no ha comprado nada. Cuando lo haga, aquí verás a qué precio, por qué y cómo acabó.', manual: 'Aquí aparecerán tus compras y ventas, con lo que pensabas en ese momento.', todas: 'Aún no hay ninguna operación.' };
 
 export function montar(hoja) {
+  filtro ??= recordar('ver') === 'manual' ? 'manual' : 'bot';
   z = { filtros: h('div', { class: 'tramo filtros', role: 'group', 'aria-label': 'Qué ver' }), lista: h('div') };
   hoja.append(h('div', { class: 'principal solo' }, h('h1', {}, 'Diario'),
-    h('p', { class: 'texto', style: 'margin-bottom:20px' }, 'Lo que escribiste antes de cada operación y cómo acabó. Releerlo es la mejor forma de encontrar los errores que repites.'), z.filtros, z.lista));
+    h('p', { class: 'texto', style: 'margin-bottom:20px' }, 'Cada compra y cada venta: por qué se hizo y cómo acabó.'), z.filtros, z.lista));
   firma = '';
   filtros();
   traer();
@@ -51,9 +53,9 @@ function pintar() {
   if (filtro === 'cortes') return poner(z.lista, d.cortes.length ? porDias(d.cortes.map(c => ({ ...c, momento: c.inicio })), c => h('article', { class: 'entrada' }, h('time', {}, hora(c.inicio)),
     h('div', {}, h('h3', {}, c.fin ? `${c.duracion}, hasta ${diaHora(c.fin)}` : `${c.duracion}, y sigue`), h('p', { class: 'suave' }, c.tipo === 'apagado' ? SITIO.corte : `Sin precios fiables. ${c.detalle || ''}`))))
     : h('p', { class: 'vacio', style: 'padding-top:24px' }, 'De momento no ha habido ningún corte.'));
-  const ops = d.operaciones.filter(o => filtro === 'todas' || o.cartera_tipo === 'manual');
-  poner(z.lista, ops.length ? porDias(ops, entrada) : h('div', { style: 'padding-top:24px' }, h('p', { class: 'texto' }, 'Aquí aparecerán tus compras y ventas, con lo que pensabas en ese momento.'),
-    h('div', { class: 'botonera' }, h('a', { class: 'boton', href: '#/operar' }, 'Hacer la primera'))));
+  const ops = d.operaciones.filter(o => filtro === 'todas' || o.cartera_tipo === filtro);
+  poner(z.lista, ops.length ? porDias(ops, entrada) : h('div', { style: 'padding-top:24px' }, h('p', { class: 'texto' }, VACIO[filtro]),
+    filtro === 'manual' && h('div', { class: 'botonera' }, h('a', { class: 'boton', href: '#/operar' }, 'Hacer la primera'))));
 }
 
 function entrada(o) {

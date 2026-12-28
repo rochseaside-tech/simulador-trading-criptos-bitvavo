@@ -18,7 +18,8 @@ class Regla:
     larga: int = 50                    # media lenta, en velas
     caida: Decimal = D("0.05")         # vende si baja esto desde la compra
     riesgo: Decimal = D("0.02")        # lo máximo que acepta perder por operación
-    pausa: Decimal = D("0.15")         # se para si la cartera cae esto desde su máximo
+    pausa: Decimal = D("0.15")         # el freno: si la cartera cae esto desde su máximo, vende todo
+    vuelve: bool = True                # tras el freno espera él solo la siguiente señal; si no, se queda parado hasta que lo reanudes
 
     def __post_init__(self):
         if not (2 <= self.corta < self.larga <= 200):
@@ -28,7 +29,7 @@ class Regla:
         if not (D("0.001") <= self.riesgo <= D("0.02")):
             raise ValueError("El riesgo por operación no puede pasar del 2 %.")
         if not (D("0.01") <= self.pausa <= D("0.5")):
-            raise ValueError("La caída que pausa el bot debe estar entre el 1 % y el 50 %.")
+            raise ValueError("La caída que hace saltar el freno debe estar entre el 1 % y el 50 %.")
 
     def a_json(self) -> str:
         return json.dumps({k: (texto(v) if isinstance(v, Decimal) else v) for k, v in asdict(self).items()})
@@ -36,7 +37,8 @@ class Regla:
     @staticmethod
     def de_json(s: str) -> "Regla":
         d = json.loads(s)
-        return Regla(int(d["corta"]), int(d["larga"]), D(d["caida"]), D(d["riesgo"]), D(d["pausa"]))
+        # las reglas de antes no decían si volvía: aquellas se quedaban paradas
+        return Regla(int(d["corta"]), int(d["larga"]), D(d["caida"]), D(d["riesgo"]), D(d["pausa"]), bool(d.get("vuelve", False)))
 
 
 def medias(cierres: list, n: int) -> list:

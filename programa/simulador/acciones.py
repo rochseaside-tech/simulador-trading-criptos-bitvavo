@@ -72,7 +72,7 @@ def leer_regla(d: dict) -> Regla:
         return v / CIEN
     try:
         return Regla(entero("corta", "la media rápida"), entero("larga", "la media lenta"), tanto("caida", "la caída que hace vender"),
-                     tanto("riesgo", "el riesgo por operación"), tanto("pausa", "la caída que lo pausa"))
+                     tanto("riesgo", "el riesgo por operación"), tanto("pausa", "la caída que hace saltar el freno"), d.get("vuelve") is not False)
     except ValueError as e:
         raise ErrorUsuario(str(e))
 

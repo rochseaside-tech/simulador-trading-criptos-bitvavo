@@ -1,6 +1,7 @@
-// Comparativa: mis decisiones frente a tres formas de hacerlo sin mí, y la regla del bot probada con precios antiguos.
+// Comparativa: las cuatro carteras frente a frente, y la regla del bot probada con precios antiguos.
 import { S, h, poner, zona, rico, termino, euros, precio, tanto, tono, numero, tasa, diaAnio, diaHora, dia, mes, actualizar, copiar, dialogo, mensaje } from './util.js';
-import { pedir, enviar, comoSeEnvia, archivo, SITIO } from './conexion.js';
+import { pedir, enviar, comoSeEnvia, archivo, SITIO, recordar } from './conexion.js';
+import { fraseBot, fraseFreno } from './bot.js';
 import { COLOR } from './textos.js';
 import { enEje, grafico } from './graficos.js';
 
@@ -10,7 +11,7 @@ export function montar(hoja) {
   z = { cuando: h('p', { class: 'suave chico', style: 'margin:-10px 0 16px', hidden: !SITIO.deCuando }), grafico: h('div'), tabla: h('div'), explica: h('div', { class: 'explica' }), bot: h('section'), graficoBot: h('div', { style: 'margin-top:18px' }), prueba: h('section', { class: 'zona' }), guardadas: h('section', { class: 'zona' }) };
   hoja.append(
     h('div', { class: 'principal' }, h('h1', {}, 'Comparativa'),
-      h('p', { class: 'texto', style: 'margin-bottom:20px' }, rico('Las cuatro carteras empezaron con 300 €. Si la tuya no gana a [[notocar|comprar y no tocar]], tus decisiones aún no están sumando.')),
+      h('p', { class: 'texto', style: 'margin-bottom:20px' }, rico('Las cuatro carteras empezaron con 300 €. La rival es [[notocar|comprar y no tocar]]: si el bot no le gana, tanto comprar y vender no está sirviendo de nada.')),
       z.cuando, z.grafico, z.tabla),
     h('aside', { class: 'lateral', 'aria-label': 'Explicación' }, h('section', {}, h('h2', {}, 'Qué quieren decir estos números'), z.explica),
       h('section', { class: 'tramo-lateral' }, h('h2', {}, 'Llévate tus datos'),
@@ -84,8 +85,8 @@ const tabla = (valor, lista) => h('div', { class: 'desliza', style: 'margin-top:
 function fila(c) {
   const g = c.estado === 'archivada', r = c.regla && JSON.parse(c.regla);
   const dato = (i, clase, ...x) => h('td', { class: `num ${clase}`, role: 'cell' }, h('span', { class: 'rotulo' }, NUMEROS[i]()), x);
-  return h('tr', { class: c.tipo === 'manual' && !g ? 'tuya' : null, role: 'row' },
-    h('td', { role: 'cell' }, h('i', { class: 'clave', style: `background:${COLOR[c.tipo]}` }), h('strong', {}, c.nombre), c.estado === 'pausada' && ' (pausado)',
+  return h('tr', { class: c.tipo === (recordar('ver') === 'manual' ? 'manual' : 'bot') && !g ? 'tuya' : null, role: 'row' },
+    h('td', { role: 'cell' }, h('i', { class: 'clave', style: `background:${COLOR[c.tipo]}` }), h('strong', {}, c.nombre), c.estado === 'pausada' && ' (parado)',
       c.tipo === 'bot' && h('small', {}, `Regla de ejemplo, sin demostrar${g || r.corta !== 20 || r.larga !== 50 ? `: medias de ${r.corta} y ${r.larga}` : ''}`),
       c.tipo === 'periodica' && h('small', {}, c.hechas >= c.semanas ? 'Ya hizo sus 12 compras' : g ? `Hizo ${c.hechas} de ${c.semanas} compras` : `${c.hechas} de ${c.semanas} compras; la próxima, el ${dia(c.proxima)}`),
       g && h('small', {}, `Del ${diaAnio(c.creada)} al ${diaAnio(c.archivada)}`)),
@@ -125,24 +126,13 @@ function deNuevo() {
 
 // ---------- el bot ----------
 
-function fraseBot(b) {
-  const c = S.estado.carteras.find(x => x.tipo === 'bot'), r = b.regla;
-  if (b.estado === 'pausada') return `Está pausado: su cartera cayó un ${tasa(r.pausa)} desde su máximo, vendió lo que tenía y no hará nada hasta que lo reanudes.`;
-  if (b.corta == null) return 'Está esperando a tener suficientes velas para calcular las medias.';
-  const arriba = Number(b.corta) > Number(b.larga);
-  const medias = `La media rápida (${precio(Number(b.corta).toFixed(0))}) está por ${arriba ? 'encima' : 'debajo'} de la lenta (${precio(Number(b.larga).toFixed(0))}).`;
-  if (c.monedas.length) return `Tiene ${c.monedas[0].cantidad_texto}, comprado a ${precio(Number(b.entrada).toFixed(0))}. ${medias} Venderá si se cruzan hacia abajo o si el precio baja a ${precio(Number(b.salida).toFixed(0))}.`;
-  return arriba ? `No tiene nada comprado. ${medias} No entra a mitad de camino: espera a que baje por debajo y vuelva a cruzar hacia arriba.`
-    : `No tiene nada comprado. ${medias} Comprará cuando la rápida cruce por encima.`;
-}
-
 function bot() {
   const b = S.estado.bot;
-  zona(z.bot, [b.estado, b.regla, b.corta, b.entrada, b.salida, b.proxima_vela, b.reglas_probadas, S.estado.carteras[3].monedas.length], () => {
+  zona(z.bot, [b.estado, b.regla, b.corta, b.entrada, b.salida, b.proxima_vela, b.reglas_probadas, b.frenos, S.estado.carteras[3].monedas.length], () => {
     const r = b.regla;
     return [h('div', { class: 'estado-bot' }, h('h2', {}, 'Qué está haciendo el bot'), h('span', { class: 'sin-demostrar' }, 'Regla de ejemplo, sin demostrar')),
       h('p', { class: 'texto' }, fraseBot(b)),
-      h('p', { class: 'texto suave' }, rico(`Mira [[vela|velas]] de 4 horas ya cerradas. Compra cuando la [[media]] de ${r.corta} [[cruce|cruza]] por encima de la de ${r.larga} y vende cuando cruza por debajo o si cae un ${tasa(r.caida)} desde la compra. Arriesga como mucho el ${tasa(r.riesgo)} por operación${S.estado.carteras[3].monedas.length ? '' : `: ahora compraría ${euros(b.compraria)}`}. Si el precio cae de golpe ${SITIO.golpe}, puede perder algo más.${b.estado === 'activa' && b.proxima_vela ? ` Volverá a mirar el ${diaHora(b.proxima_vela / 1000)}.` : ''}`)),
+      h('p', { class: 'texto suave' }, rico(`Mira [[vela|velas]] de 4 horas ya cerradas. Compra cuando la [[media]] de ${r.corta} [[cruce|cruza]] por encima de la de ${r.larga} y vende cuando cruza por debajo o si cae un ${tasa(r.caida)} desde la compra. Arriesga como mucho el ${tasa(r.riesgo)} por operación${S.estado.carteras[3].monedas.length ? '' : `: ahora compraría ${euros(b.compraria)}`}. Si el precio cae de golpe ${SITIO.golpe}, puede perder algo más. ${fraseFreno(r)}${b.estado === 'activa' && b.proxima_vela ? ` Volverá a mirar el ${diaHora(b.proxima_vela / 1000)}.` : ''}`)),
       h('div', { class: 'botonera' },
         b.estado === 'pausada' && h('button', { type: 'button', class: 'boton', 'data-foco': 'rea', onclick: reanudar }, 'Reanudar el bot'),
         h('button', { type: 'button', class: 'boton secundario', 'data-foco': 'regla', onclick: () => cambiarRegla(b) }, 'Cambiar la regla'))];
@@ -160,7 +150,7 @@ function bot() {
 
 function reanudar() {
   dialogo({
-    titulo: '¿Reanudar el bot?', cerrar: 'Dejarlo pausado',
+    titulo: '¿Reanudar el bot?', cerrar: 'Dejarlo parado',
     cuerpo: [h('p', {}, 'Se paró para no seguir perdiendo. Si lo reanudas, esperará al próximo cruce hacia arriba y contará la caída desde el valor que tiene ahora.'), comoSeEnvia()],
     acciones: [{ texto: 'Reanudar', hacer: async () => { if (await enviar('bot/reanudar', {}, 'Reanudar el bot')) mensaje('Bot en marcha'); await actualizar(); } }],
   });
@@ -174,9 +164,11 @@ function cambiarRegla(b) {
     cuerpo: [h('p', {}, 'Con una regla nueva, el bot empieza de cero con 300 €. El de ahora queda guardado para que puedas comparar.'),
       b.reglas_probadas > 1 && h('p', { class: 'apunte' }, `Ya has probado ${b.reglas_probadas} reglas. Cuantas más pruebes, más fácil es que una salga bien por pura casualidad.`),
       h('div', { class: 'formula' }, c('corta', 'Media rápida', r.corta, 'velas'), c('larga', 'Media lenta', r.larga, 'velas'), c('caida', 'Vende si cae desde la compra', cien(r.caida), '%'),
-        c('riesgo', 'Riesgo máximo por operación (hasta 2)', cien(r.riesgo), '%'), c('pausa', 'Se pausa si su cartera cae', cien(r.pausa), '%')), comoSeEnvia()],
+        c('riesgo', 'Riesgo máximo por operación (hasta 2)', cien(r.riesgo), '%'), c('pausa', 'Freno: vende todo si su cartera cae', cien(r.pausa), '%')),
+      h('label', { class: 'opcion' }, h('input', { type: 'checkbox', id: 'r-vuelve', checked: r.vuelve }), h('span', {}, h('strong', {}, 'Después del freno, sigue solo'), h('small', {}, 'Si lo quitas, se queda parado hasta que tú lo reanudes.'))), comoSeEnvia()],
     acciones: [{ texto: 'Usar esta regla', hacer: async () => {
       const d = Object.fromEntries(['corta', 'larga', 'caida', 'riesgo', 'pausa'].map(k => [k, document.getElementById(`r-${k}`).value]));
+      d.vuelve = document.getElementById('r-vuelve').checked;
       if (await enviar('bot/regla', d, `Cambiar la regla del bot: medias de ${d.corta} y ${d.larga}`)) mensaje('El bot empieza de cero con la regla nueva');
       await actualizar();
     } }],
@@ -201,7 +193,7 @@ async function traerPrueba() {
   if (z) pintarPrueba(prueba);
 }
 
-const deFabrica = r => r.corta === 20 && r.larga === 50 && Number(r.caida) === 0.05 && Number(r.riesgo) === 0.02 && Number(r.pausa) === 0.15;
+const deFabrica = r => r.corta === 20 && r.larga === 50 && Number(r.caida) === 0.05 && Number(r.riesgo) === 0.02 && Number(r.pausa) === 0.15 && r.vuelve;
 
 function pintarPrueba(d) {
   const lados = [['antiguo', 'El 70 % más antiguo'], ['reciente', 'El 30 % más reciente']];
@@ -210,11 +202,11 @@ function pintarPrueba(d) {
     h('p', { class: 'texto' }, rico(`Esto es una [[pasado|prueba con datos pasados]]: qué habría hecho la regla del bot con 300 € en cada periodo, usando ${numero(d.velas, 0)} velas reales de Bitcoin. Incluye la comisión del ${tasa(d.tasa)} y un ${tasa(d.deslizamiento)} más por operación, porque del pasado no se conserva el libro de órdenes.`)),
     h('p', { class: 'veredicto' }, d.veredicto),
     h('div', { class: 'periodos' }, lados.map(([k, titulo]) => {
-      const t = d[k], s = t.reanudando;
+      const t = d[k], s = t.otro_freno;
       const f = (a, b, c, x) => h('tr', {}, h('td', {}, a), h('td', { class: 'num' }, b), h('td', { class: 'num' }, x), h('td', { class: 'num' }, c));
       return h('div', {}, h('h3', {}, titulo), h('p', { class: 'suave chico' }, `De ${mes(t.desde / 1000)} a ${mes(t.hasta / 1000)}`), cajas[k], h('p', {}, d.textos[k]),
         h('div', { class: 'desliza', style: 'margin-top:12px' }, h('table', { class: 'tabla chico' },
-          h('thead', {}, h('tr', {}, h('th', {}, 'Con 300 €'), h('th', { class: 'num' }, 'Bot'), h('th', { class: 'num' }, 'Bot, reanudándolo'), h('th', { class: 'num' }, 'Comprar y no tocar'))),
+          h('thead', {}, h('tr', {}, h('th', {}, 'Con 300 €'), h('th', { class: 'num' }, 'Bot'), h('th', { class: 'num' }, d.regla.vuelve ? 'Si se quedara parado' : 'Bot, reanudándolo'), h('th', { class: 'num' }, 'Comprar y no tocar'))),
           h('tbody', {}, f('Acaba en', euros(t.final), euros(t.quieto_final), euros(s.final)), f('Comisiones', euros(t.comisiones), euros(t.quieto_comision), euros(s.comisiones)),
             f('Peor caída', tanto(t.peor_caida), tanto(t.quieto_peor_caida), tanto(s.peor_caida)), f('Operaciones', t.operaciones, 1, s.operaciones),
             f('Ventas con ganancia', `${t.ganadas} de ${t.ganadas + t.perdidas}`, '', `${s.ganadas} de ${s.ganadas + s.perdidas}`)))));

@@ -28,6 +28,7 @@ export const GLOSARIO = {
   notocar: ['Comprar y no tocar', 'Comprar una vez y no hacer nada más. No exige acertar el momento, y por eso es la rival a la que conviene ganar antes de dedicar horas al trading.', 'hold, HODL, buy and hold'],
   periodica: ['Compra periódica', 'Comprar la misma cantidad cada semana, esté el precio como esté. Reparte la mala suerte de comprar todo en un día caro.', 'DCA'],
   bot: ['Bot', 'Un programa que compra y vende solo siguiendo una regla. No adivina nada: si la regla es mala, pierde sin cansarse.', ''],
+  freno: ['Freno', 'Un tope para las malas rachas: si la cartera del bot cae demasiado desde su mejor momento, vende todo y espera la siguiente señal. No evita perder, pero corta la caída.', 'max drawdown, circuit breaker'],
   pasado: ['Prueba con datos pasados', 'Aplicar una regla a precios antiguos para ver qué habría hecho. Sirve para descartar reglas malas. No demuestra que una regla vaya a funcionar mañana.', 'backtest'],
   prisa: ['Miedo a quedarse fuera', 'Comprar con prisa porque algo sube y todo el mundo habla de ello. Suele llevar a comprar cuando ya está caro.', 'FOMO'],
   minimo: ['Mínimo por orden', 'Bitvavo no admite órdenes demasiado pequeñas: hacen falta al menos 5 € y una cantidad mínima de cada moneda.', 'minimum order'],
@@ -77,10 +78,10 @@ export const MOTIVOS = {
 };
 
 export const CARTERAS = {
-  manual: ['Tu cartera', 'Tú decides cuándo comprar y vender Bitcoin y Ethereum.'],
-  mantener: ['Comprar y no tocar', 'Compra 300 € de Bitcoin el primer día y no hace nada más. Es la rival a la que hay que ganar.'],
+  manual: ['Tu cartera', 'Opcional. Si algún día quieres practicar, aquí compras y vendes tú.'],
+  mantener: ['Comprar y no tocar', 'Compra 300 € de Bitcoin el primer día y no hace nada más. Es la rival a la que tiene que ganar.'],
   periodica: ['Compra periódica', 'Compra 25 € de Bitcoin cada semana durante doce semanas.'],
-  bot: ['Bot de tendencia', 'Compra y vende solo con una regla sencilla. Es un ejemplo sin demostrar.'],
+  bot: ['Bot de tendencia', 'Compra y vende él solo, con una regla sencilla. Es un ejemplo sin demostrar.'],
 };
 
 export const COLOR = Object.fromEntries(['manual', 'mantener', 'periodica', 'bot', 'precio', 'rapida', 'lenta'].map(k => [k, `var(--s-${k})`]));
@@ -89,24 +90,24 @@ export const MONEDAS = { 'BTC-EUR': ['BTC', 'Bitcoin', 'bitcoin'], 'ETH-EUR': ['
 /** La guía de uso. Lo que depende de dónde funciona el simulador está en conexion.js. */
 export const GUIA = [
   ['Qué es esto', [
-    'Un simulador para aprender a comprar y vender criptos sin arriesgar nada. Los precios son los reales de Bitvavo; el dinero es ficticio.',
+    'Un bot que compra y vende Bitcoin él solo, y otras tres carteras para saber si lo hace bien. Los precios son los reales de Bitvavo; el dinero es ficticio.',
     'No pide tus claves de Bitvavo, no entra en tu cuenta y no sabe enviar órdenes de verdad. Solo lee precios públicos. Tampoco tiene relación con Bitvavo.']],
-  ['Tus primeros diez minutos', [
-    'En «Mi cartera» verás siempre tu siguiente paso. Empieza por el primero: comprar 25 € de Bitcoin.',
-    'Antes de confirmar, el simulador te pregunta por qué entras y cuándo saldrías. Es a propósito: escribirlo antes es lo que más enseña después.',
+  ['Qué tienes que hacer', [
+    'Nada. Cada cuatro horas, el bot decide si compra, vende o espera. En «Mi cartera» ves cómo va y qué está haciendo.',
+    'Si algún día quieres practicar tú, pulsa «A mano»: es otra cartera, con sus propios 300 €, y te va diciendo el siguiente paso.',
     'Las palabras con una línea de puntos debajo se explican al pulsarlas.']],
   ['Qué hay en cada sección', [
-    '**Mi cartera**: cuánto tienes, qué planes has escrito y qué órdenes esperan.',
-    '**Operar**: comprar y vender, con un ticket que te enseña los números antes de confirmar.',
-    '**Comparativa**: tus decisiones frente a tres formas de hacerlo sin ti, y la regla del bot probada con precios antiguos.',
-    '**Diario**: todo lo que has hecho, por qué y qué aprendiste.',
-    '**Aprender**: los ocho pasos, el glosario y la lista para decidir si algún día pasas a dinero real.']],
+    '**Mi cartera**: cuánto vale la del bot, qué está haciendo y qué ha hecho. En «A mano», la que llevas tú.',
+    '**Operar**: comprar y vender tú. Es opcional.',
+    '**Comparativa**: las cuatro carteras frente a frente, y la regla del bot probada con precios antiguos.',
+    '**Diario**: cada compra y cada venta, por qué se hizo y cómo acabó.',
+    '**Aprender**: el glosario, ocho pasos para practicar y la lista para decidir si algún día pasas a dinero real.']],
   ['Cómo se hacen las cuentas', [
     'La cantidad que escribes al comprar es lo que pagas en total, con la comisión dentro. Los redondeos van siempre en tu contra, para no pintarte un resultado mejor del que tendrías.',
     'Las compras al momento se hacen contra el libro de órdenes real, precio a precio. Las órdenes a tu precio se hacen solo si el precio real llega.',
     'El valor de cada cartera es lo que te quedaría si lo vendieras todo ahora. Por eso, nada más comprar, sale un poco en negativo.',
     'Las comisiones se cambian en el archivo «configuracion.txt». Compruébalas de vez en cuando en la web de Bitvavo.']],
   ['Lo que no hace', [
-    'No descuenta impuestos, no presta dinero, no deja apostar a que algo baje y no vende por ti cuando el precio llega a tu salida: te avisa y decides tú.',
+    'No descuenta impuestos, no presta dinero y no deja apostar a que algo baje. En tu cartera a mano no vende por ti cuando el precio llega a tu salida: te avisa y decides tú.',
     'Tampoco puede imitar los nervios de jugarte tu dinero. Cuando es real, cuesta mucho más cumplir el plan.']],
 ];

@@ -50,10 +50,10 @@ const bienvenida = {
     this.accion = h('div');
     const caja = h('div'), nota = h('p', { class: 'suave', style: 'margin-top:12px' });
     sitio.append(h('div', { class: 'bienvenida' },
-      h('h1', {}, 'Aprende a operar con criptos sin arriesgar un euro'),
-      h('p', { class: 'texto' }, rico('Practicas con **300 € ficticios y los precios reales de Bitvavo**. Antes de cada compra ves cuánto pagas de [[comision|comisión]], cuánto podrías perder y desde qué precio empiezas a ganar.')),
+      h('h1', {}, 'Un bot que compra y vende Bitcoin solo, sin arriesgar un euro'),
+      h('p', { class: 'texto' }, rico('Trabaja con **300 € ficticios y los precios reales de Bitvavo**. Aquí ves qué hace, por qué lo hace y si gana o pierde, con las [[comision|comisiones]] descontadas.')),
       h('p', { class: 'texto' }, rico(entrada.texto)),
-      h('ul', { class: 'cuatro' }, Object.entries(CARTERAS).map(([k, [nombre, que]]) =>
+      h('ul', { class: 'cuatro' }, ['bot', 'mantener', 'periodica', 'manual'].map(k => [k, CARTERAS[k]]).map(([k, [nombre, que]]) =>
         h('li', {}, h('i', { class: 'clave', style: `background:${COLOR[k]}` }), h('h3', {}, nombre), h('p', {}, que)))),
       this.accion,
       h('p', { class: 'suave texto', style: 'margin-top:24px;font-size:16px' }, 'Nadie puede prometerte que vas a ganar dinero con esto, y este simulador tampoco lo hace. Sirve para que lo compruebes con tus propios números antes de arriesgar los tuyos.')),
@@ -63,7 +63,7 @@ const bienvenida = {
       const alto = Math.max(...velas.map(v => Number(v[2]))), bajo = Math.min(...velas.map(v => Number(v[3])));
       grafico(caja, { series: [{ nombre: 'Bitcoin', color: COLOR.precio, puntos: velas.map(v => [v[0], Number(v[4])]) }], alto: 230, derecha: true, tabla: false,
         eje: n => numero(n, 0), valor: n => precio(Math.round(n)), descripcion: `Precio de Bitcoin en el último mes, entre ${precio(Math.round(bajo))} y ${precio(Math.round(alto))}.` });
-      nota.textContent = `Son los precios con los que vas a practicar. Entre el más alto y el más bajo de este mes hay un ${tanto((alto - bajo) / alto)}: con dinero real, eso se nota.`;
+      nota.textContent = `Son los precios con los que trabaja el bot. Entre el más alto y el más bajo de este mes hay un ${tanto((alto - bajo) / alto)}: con dinero real, eso se nota.`;
     }).catch(() => { nota.textContent = 'El gráfico aparecerá cuando lleguen los precios de Bitvavo.'; });
     this.refrescar();
   },
@@ -159,7 +159,7 @@ addEventListener('hashchange', () => S.estado && !entrada.falta(S.estado) && !ap
 function guia() {
   dialogo({
     titulo: 'Guía de uso', ancho: 'ancha',
-    cuerpo: h('div', { class: 'guia' }, [...GUIA.slice(0, 2), ...(SITIO.primero || []), ...GUIA.slice(2, -1), ...SITIO.guia, GUIA.at(-1)].map(([titulo, parrafos]) => [h('h3', {}, titulo), parrafos.map(p => h('p', {}, rico(p)))]),
+    cuerpo: h('div', { class: 'guia' }, [...GUIA.slice(0, 3), ...(SITIO.primero || []), ...GUIA.slice(3, -1), ...SITIO.guia, GUIA.at(-1)].map(([titulo, parrafos]) => [h('h3', {}, titulo), parrafos.map(p => h('p', {}, rico(p)))]),
       SITIO.enlace && h('p', { style: 'margin-top:20px' }, h('a', { href: SITIO.enlace[0], target: '_blank', rel: 'noopener noreferrer' }, SITIO.enlace[1])),
       h('p', { class: 'suave chico', style: 'margin-top:24px' }, `Simulador de criptos v${S.estado?.version || ''}`)),
   });

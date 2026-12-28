@@ -182,6 +182,14 @@ def _curva(bd, cid: int, maximo: int = 300) -> list:
 def explicacion(cs: list, dias: int, parado: dict, transcurrido: float) -> list:
     por = {c["tipo"]: c for c in cs}
     yo, quieta, periodica, bot = por["manual"], por["mantener"], por["periodica"], por["bot"]
+
+    def frente_a_no_tocar(quien: str, c: dict):
+        dif = c["resultado"] - quieta["resultado"]
+        if dias >= 1:                              # el primer día la diferencia es solo comisión: no dice nada
+            t.append(f"Por ahora, {quien} va " + ("igual" if not dif else f"{euros(abs(dif))} {'mejor' if dif > 0 else 'peor'}") + " que comprar y no tocar.")
+
+    def comisiones(c: dict) -> str:
+        return f"{euros(c['comisiones'])} de comisiones en {c['operaciones']} {'operación' if c['operaciones'] == 1 else 'operaciones'}"
     orden_ = sorted(cs, key=lambda c: c["resultado"], reverse=True)
     t = []
     if dias < 1:
@@ -190,25 +198,20 @@ def explicacion(cs: list, dias: int, parado: dict, transcurrido: float) -> list:
     else:
         t.append(f"Ahora mismo va primera «{orden_[0]['nombre']}» ({euros(orden_[0]['resultado'], True)}) y última «{orden_[-1]['nombre']}» "
                  f"({euros(orden_[-1]['resultado'], True)}).")
-    if yo["operaciones"] == 0:
-        t.append("Tu cartera aún no ha hecho nada, así que sigue en 300 €.")
+    if bot["operaciones"] == 0:
+        t.append("El bot aún no ha comprado nada, así que sigue en 300 €. Solo compra cuando se da su señal, y puede tardar días.")
     else:
-        dif = yo["resultado"] - quieta["resultado"]
-        if dias < 1:
-            pass                                   # el primer día la diferencia es solo comisión: no dice nada
-        elif dif == 0:
-            t.append("Por ahora, decidir tú va igual que comprar y no tocar.")
-        elif dif > 0:
-            t.append(f"Por ahora, decidir tú va {euros(dif)} mejor que comprar y no tocar.")
-        else:
-            t.append(f"Por ahora, decidir tú va {euros(-dif)} peor que comprar y no tocar.")
+        frente_a_no_tocar("el bot", bot)
+        t.append(f"El bot ha pagado {comisiones(bot)}.")
+    if yo["operaciones"] == 0:
+        t.append("Tu cartera sigue en 300 € porque no has operado con ella. Es opcional.")
+    else:
+        frente_a_no_tocar("decidir tú", yo)
         if yo["resultado"] < 0:
             t.append(f"Si hubieras dejado los 300 € quietos, sin comprar nada, ahora tendrías {euros(-yo['resultado'])} más.")
         elif yo["resultado"] > 0:
             t.append(f"Y tienes {euros(yo['resultado'])} más que si hubieras dejado los 300 € quietos.")
-        t.append(f"Has pagado {euros(yo['comisiones'])} de comisiones en {yo['operaciones']} "
-                 f"{'operación' if yo['operaciones'] == 1 else 'operaciones'}. Sin ellas, tu resultado sería "
-                 f"{euros(yo['resultado'] + yo['comisiones'], True)}.")
+        t.append(f"Has pagado {comisiones(yo)}. Sin ellas, tu resultado sería {euros(yo['resultado'] + yo['comisiones'], True)}.")
     invertido = sum((m["coste"] for m in periodica["monedas"]), CERO)
     en_bot = sum((m["coste"] for m in bot["monedas"]), CERO)
     t.append(f"Ojo al comparar: «Comprar y no tocar» lo tiene todo en Bitcoin, «Compra periódica» lleva {euros(invertido)} y el bot "
@@ -257,14 +260,17 @@ def prueba_historica(motor) -> dict:
     salida = {"inicial": r["inicial"], "velas": r["velas"], "tasa": r["tasa"], "deslizamiento": r["deslizamiento"], "regla": r["regla"]}
     textos = {}
     for nombre in ("antiguo", "reciente"):
-        t, s = r[nombre], r[nombre + "_reanudando"]
+        t, s = r[nombre], r[nombre + "_otro_freno"]
         salida[nombre] = _tramo(t)
-        salida[nombre]["reanudando"] = {"final": s.final, "operaciones": s.operaciones, "comisiones": s.comisiones, "pausas": s.pausas,
+        salida[nombre]["otro_freno"] = {"final": s.final, "operaciones": s.operaciones, "comisiones": s.comisiones, "pausas": s.pausas,
                                         "peor_caida": s.peor_caida, "ganadas": s.ganadas, "perdidas": s.perdidas}
         gana, quieto = t.final - r["inicial"], t.quieto_final - r["inicial"]
         frase = f"El bot habría {'ganado' if gana > 0 else 'perdido'} {euros(abs(gana))} y comprar y no tocar habría " \
                 f"{'ganado' if quieto > 0 else 'perdido'} {euros(abs(quieto))}."
-        if t.pausado:
+        if t.pausado and r["regla"].vuelve:
+            frase += f" Su freno habría saltado {t.pausas} {'vez' if t.pausas == 1 else 'veces'}, la primera el {fecha(t.pausado / 1000, False)}." \
+                     f" Si se hubiera quedado parado desde entonces, habría acabado en {euros(s.final)}."
+        elif t.pausado:
             frase += f" Se habría pausado el {fecha(t.pausado / 1000, False)}; desde ahí la línea es plana porque nadie lo reanudó."
             frase += f" Reanudándolo cada vez habría acabado en {euros(s.final)}, con {euros(s.comisiones)} de comisiones."
         textos[nombre] = frase

@@ -1,34 +1,33 @@
 # Simulador de criptos
 
-Cuatro carteras de 300 € **ficticios** con los precios reales de Bitvavo, para aprender a comprar y vender sin arriesgar nada. Funciona solo en GitHub, sin ningún aparato encendido.
+Un bot que compra y vende Bitcoin **él solo**, con 300 € **ficticios** y los precios reales de Bitvavo. Funciona en GitHub día y noche, sin ningún aparato encendido.
 
 **[Abrir el panel](https://rochseaside-tech.github.io/simulador-trading-criptos-bitvavo/)**
 
+No hay que hacer nada. Cada cuatro horas, el bot decide si compra, vende o espera. Cuando hace algo, GitHub avisa por correo.
+
 ## Las cuatro carteras
 
-1. **Tu cartera**: compras y vendes tú, Bitcoin y Ethereum.
-2. **Comprar y no tocar**: todo en Bitcoin el primer día. Es la rival a la que hay que ganar.
+1. **Bot de tendencia**: compra y vende solo. Si su cartera cae un 15 % desde su máximo, vende todo y espera la siguiente señal. Su regla es un ejemplo sin demostrar.
+2. **Comprar y no tocar**: todo en Bitcoin el primer día. Es la rival a la que el bot tiene que ganar.
 3. **Compra periódica**: 25 € de Bitcoin por semana, durante doce semanas.
-4. **Bot de tendencia**: compra y vende solo. Su regla es un ejemplo sin demostrar.
+4. **Tu cartera**: opcional, para practicar a mano con Bitcoin y Ethereum.
 
-## Comprar y vender
+## Lo que lo mantiene en marcha
 
-Se hace desde el panel. Al enviar una orden se abre GitHub con todo escrito: pulsa el botón verde «Create» y, en uno o dos minutos, el panel te enseña cómo ha quedado. Solo se atiende a quien creó este repositorio.
+Un temporizador que se pone una sola vez: en [Settings, Environments](../../settings/environments), dentro de «reloj», «Wait timer» con 10 minutos. Al acabar cada revisión, espera ese tiempo y pide la siguiente.
 
-Cuando una orden se hace, el precio llega a una de tus salidas o el bot hace algo, GitHub te avisa por correo.
+- **Para pararlo:** en la pestaña [Actions](../../actions/workflows/simulador.yml), los tres puntos y «Disable workflow». No se pierde nada.
+- **Para que vuelva**, o si ves que lleva horas parado: «Enable workflow» si aparece, después «Run workflow» y el botón verde.
 
-## Pararlo y volver a ponerlo en marcha
+## Comprar y vender a mano
 
-En la pestaña [Actions](../../actions/workflows/simulador.yml), pulsa los tres puntos y «Disable workflow». No se pierde nada.
-
-Para que vuelva, o si ves que lleva horas parado, pulsa «Enable workflow» si aparece, después «Run workflow» y el botón verde.
-
-Lo que lo mantiene en marcha es un temporizador que se pone una sola vez: en [Settings, Environments](../../settings/environments), dentro de «reloj», marca «Wait timer», escribe 10 y guarda.
+Es opcional y se hace desde el panel, en «Operar». Al enviar una orden se abre GitHub con todo escrito: pulsa el botón verde «Create» y, en uno o dos minutos, el panel te enseña cómo ha quedado. Solo se atiende a quien creó este repositorio.
 
 ## Lo que conviene saber
 
 - Este repositorio es público: cualquiera puede ver las carteras ficticias y lo que escribas en ellas. No pongas nada personal.
-- GitHub revisa los precios cada diez minutos, más o menos, y a veces se retrasa. Si pasan más de 45 minutos, queda anotado y no se inventan operaciones.
+- El bot revisa los precios cada diez minutos, más o menos. Si pasan más de 45 minutos sin revisar, queda anotado y no se inventan operaciones.
 - No hay claves, no se entra en ninguna cuenta de Bitvavo y no existe código capaz de enviar órdenes. A Bitvavo solo se le hacen consultas públicas de precios.
 - No tiene relación con Bitvavo y no promete ganancias.
 
@@ -36,7 +35,7 @@ Lo que lo mantiene en marcha es un temporizador que se pone una sola vez: en [Se
 
 - [`configuracion.txt`](configuracion.txt): las comisiones, por si cambian.
 - [`programa/`](programa): el simulador, sus pantallas y sus pruebas automáticas.
-- La rama [`carteras`](../../tree/carteras): tus carteras, con una copia de cada uno de los últimos catorce días.
+- La rama [`carteras`](../../tree/carteras): las carteras, con una copia de cada uno de los últimos catorce días.
 - `resumenes/`: el resumen de cada semana, que se guarda los lunes.
 
 También funciona en un ordenador, con carteras aparte y sin conexión con estas. Está explicado en [`LEEME.txt`](LEEME.txt); si lo descargas de aquí, necesita tener instalado Python 3.9 o posterior.

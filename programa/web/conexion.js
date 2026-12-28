@@ -21,6 +21,10 @@ export async function pedir(ruta, cuerpo) {
 /** Cambia algo: una orden, una nota, la regla del bot... Aquí se hace al momento y devuelve cómo ha quedado. */
 export const enviar = (que, datos = {}) => pedir(que, datos);
 
+/** Lo que recuerda este navegador. */
+export const recordar = k => { try { return localStorage.getItem(k); } catch { return null; } };
+export const apuntar = (k, x) => { try { localStorage.setItem(k, x); } catch { /* sin permiso para guardar */ } };
+
 /** Dónde se descargan los archivos para Excel. */
 export const archivo = que => `api/csv/${que}`;
 
@@ -34,7 +38,7 @@ export function alarma(e, parado) {
 /** La primera pantalla: se enseña hasta que empiezas. */
 export const entrada = {
   falta: e => !e.empezado,
-  texto: 'Al empezar se abren cuatro [[cartera|carteras]] con 300 € cada una. Así, dentro de unas semanas, sabrás si decidir tú sale mejor que no hacer nada.',
+  texto: 'Para saber si lo hace bien compite con otras tres [[cartera|carteras]], también de 300 €. **No tienes que hacer nada**: basta con dejar este programa abierto.',
   boton: () => 'Empezar con 300 € ficticios',
   entrar: () => pedir('empezar', {}),
 };
@@ -44,6 +48,7 @@ export const SITIO = {
   perdido: 'No encuentro el simulador. Abre el archivo ARRANCAR.',
   boton: { compra: 'Confirmar la compra', venta: 'Confirmar la venta', espera: 'Dejar la orden puesta' },
   nota: 'Dinero ficticio. No se envía nada a Bitvavo.',
+  solo: 'El bot mira los precios, compra y vende cuando toca, siempre que este programa esté abierto.',
   esperan: 'Se harán solas si el precio real llega, siempre que el simulador esté abierto. Mientras tanto, ese dinero queda apartado.',
   golpe: 'o con el simulador apagado',
   corte: 'El simulador estaba cerrado o el ordenador dormido.',

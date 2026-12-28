@@ -121,6 +121,15 @@ class Prueba(unittest.TestCase):
         sigue = historico.probar(v, 60, 2500, Regla(), F, D("300"), reanudar=True)
         self.assertGreater(sigue.operaciones, t.operaciones)
 
+    def test_se_prueba_el_freno_que_usa_el_bot_y_al_lado_el_otro(self):
+        v = velas_al_azar(3000, 0)
+        solo, parado = (historico.prueba_completa(v, Regla(pausa=D("0.05"), vuelve=x), F) for x in (True, False))
+        for k in ("antiguo", "reciente"):
+            self.assertEqual(solo[k].final, parado[k + "_otro_freno"].final)
+            self.assertEqual(solo[k + "_otro_freno"].final, parado[k].final)
+        self.assertGreater(solo["antiguo"].pausas, 1)
+        self.assertEqual(parado["antiguo"].pausas, 1)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -246,6 +246,11 @@ textarea { width: 100%; min-height: 72px; resize: vertical; display: block; }
 /* ---------- mi cartera ---------- */
 .saldo { font-size: 52px; font-weight: 600; line-height: 1.05; letter-spacing: -.025em; }
 .saldo-dif { font-size: 18px; margin: 6px 0 4px; }
+.quien { margin: 0 0 24px; }
+.quien button { min-width: 118px; }
+.haciendo { margin: 26px 0 0; }
+.ultimas { margin-top: 34px; }
+.opcional { margin: -10px 0 16px; }
 .curva { margin: 22px 0 28px; }
 .curva-vacia { color: var(--tinta2); border-left: 3px solid var(--linea); padding: 2px 0 2px 14px; max-width: 60ch; }
 .siguiente h2 { margin: 12px 0 6px; font-size: 21px; }
@@ -286,6 +291,9 @@ textarea { width: 100%; min-height: 72px; resize: vertical; display: block; }
 .opcion input { appearance: none; width: 18px; height: 18px; margin: 3px 0 0; border: 1.5px solid var(--borde); border-radius: 50%; background: var(--fondo); cursor: pointer; }
 .opcion input:checked { border: 5.5px solid var(--accion); }
 .opcion input:focus-visible { border-radius: 50%; }
+.opcion input[type=checkbox] { border-radius: 3px; display: grid; place-content: center; }
+.opcion input[type=checkbox]:checked { border: 1.5px solid var(--accion); background: var(--accion); }
+.opcion input[type=checkbox]:checked::before { content: ""; width: 5px; height: 10px; margin-top: -2px; border: solid var(--sobre); border-width: 0 2px 2px 0; transform: rotate(42deg); }
 @media (forced-colors: active) { .opcion input { appearance: auto; } }
 .opcion small { display: block; color: var(--tinta2); font-size: 15px; line-height: 1.45; }
 .sangria { padding: 6px 0 0 31px; }
@@ -346,6 +354,7 @@ textarea { width: 100%; min-height: 72px; resize: vertical; display: block; }
 .entrada-importe { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .entrada-importe strong { display: block; font-size: 17px; }
 .entrada p { max-width: 68ch; }
+.entrada.sin-hora { grid-template-columns: minmax(0, 1fr) auto; }
 .entrada .dicho { margin-top: 5px; }
 .leccion { margin-top: 9px; max-width: 580px; }
 .leccion .botonera { margin-top: 9px; }
@@ -470,6 +479,7 @@ textarea { width: 100%; min-height: 72px; resize: vertical; display: block; }
   .filtros { display: grid; grid-template-columns: 1fr 1fr; gap: 1px; background: var(--borde); }
   .filtros button:not([aria-pressed=true]) { background: var(--fondo); }
   .filtros button + button { border-left: 0; }
+  .filtros button:last-child:nth-child(odd) { grid-column: 1 / -1; }
   .opcion { padding: 9px 0; }
   .cerrar { min-width: 44px; min-height: 44px; margin-right: -10px; }
   .envio-pie .enlace, .avisos-pie .enlace, .leccion .enlace, .pie .enlace { padding: 10px 0; }

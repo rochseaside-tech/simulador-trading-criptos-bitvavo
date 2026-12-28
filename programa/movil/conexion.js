@@ -16,8 +16,8 @@ const DIA = 86400, EDAD_MAXIMA = 60, TARDA = 6 * 60;
 // ---------- lo que recuerda este móvil ----------
 
 const memoria = {};                              // si el navegador no deja guardar nada, dura hasta cerrar la página
-const recordar = k => { try { return localStorage.getItem(`${REPO} ${k}`); } catch { return memoria[k] ?? null; } };
-const apuntar = (k, x) => { memoria[k] = String(x); try { localStorage.setItem(`${REPO} ${k}`, x); } catch { /* sin permiso para guardar */ } };
+export const recordar = k => { try { return localStorage.getItem(`${REPO} ${k}`); } catch { return memoria[k] ?? null; } };
+export const apuntar = (k, x) => { memoria[k] = String(x); try { localStorage.setItem(`${REPO} ${k}`, x); } catch { /* sin permiso para guardar */ } };
 
 let desfase = 0;                                 // por si el reloj del móvil va mal: se compara con el de GitHub
 const ahora = () => Date.now() / 1000 + desfase;
@@ -223,8 +223,8 @@ export const revision = e => (e.ahora - e.revisado > DIA ? `Última revisión: $
 
 export const entrada = {
   falta: e => !e.empezado || !recordar('visto'),
-  texto: 'Son cuatro [[cartera|carteras]] con 300 € cada una y **trabajan solas, aunque no tengas nada encendido**. Dentro de unas semanas sabrás si decidir tú sale mejor que no hacer nada.',
-  boton: e => (e.empezado ? 'Ver mi cartera' : ''),
+  texto: 'Para saber si lo hace bien compite con otras tres [[cartera|carteras]], también de 300 €. **Trabajan solas, día y noche**: no hay que hacer nada ni tener nada encendido.',
+  boton: e => (e.empezado ? 'Ver el bot' : ''),
   espera: 'Tus carteras se están preparando. Tarda unos minutos y esta página se actualiza sola.',
   entrar: async () => apuntar('visto', 1),
 };
@@ -233,6 +233,7 @@ export const SITIO = {
   cada: 10000,
   perdido: 'No consigo abrir tu panel. Revisa la conexión del móvil; lo sigo intentando.',
   boton: { compra: 'Enviar la compra', venta: 'Enviar la venta', espera: 'Enviar la orden' },
+  solo: 'El bot mira los precios cada diez minutos, compra y vende cuando toca, y te escribe un correo cada vez que hace algo. No hace falta que tengas nada encendido.',
   nota: 'Se abre GitHub con todo escrito. Pulsa allí el botón verde «Create» y vuelve: se hace en uno o dos minutos, con dinero ficticio.',
   publico: 'Tu GitHub es público: no escribas aquí nada personal.',
   esperan: 'Se harán solas si el precio real llega, aunque no tengas nada encendido. Mientras tanto, ese dinero queda apartado.',
@@ -241,7 +242,7 @@ export const SITIO = {
   corte: 'GitHub tardó más de lo normal en revisar los precios.',
   deCuando: e => `Números de la última revisión, a las ${hora(e.revisado)}.`,
   primero: [
-    ['Comprar y vender desde aquí', [
+    ['Si quieres comprar o vender tú', [
       'Al enviar una orden se abre GitHub con todo ya escrito. Pulsa el botón verde «Create» y vuelve. En uno o dos minutos verás aquí arriba cómo ha quedado.',
       'La primera vez te pedirá entrar en tu cuenta de GitHub. Es lo que impide que otra persona opere con tus carteras.',
       '¿Se abre la aplicación de GitHub y no sale nada escrito? Vuelve aquí, mantén pulsado «Abrir GitHub otra vez» y elige abrirlo en el navegador.',
@@ -253,7 +254,7 @@ export const SITIO = {
       'GitHub a veces se retrasa. Al bot casi le da igual, porque decide cada cuatro horas. Si pasan más de 45 minutos sin revisar, queda apuntado en el Diario y no se inventa lo que habría hecho.',
       'Los precios de esta página sí son en directo: los lee tu móvil cada pocos segundos.']],
     ['Avisos', [
-      'Cuando una de tus órdenes se hace, el precio llega a una de tus salidas o el bot compra, vende o se pausa, GitHub te escribe un correo.']],
+      'Cuando el bot compra, vende o le salta el freno, GitHub te escribe un correo. También si operas a mano y una de tus órdenes se hace o el precio llega a una de tus salidas.']],
     ['Quién puede verlo', [
       'Cualquiera que tenga el enlace puede ver tus carteras ficticias y lo que escribas en ellas. Cambiarlas, solo tú. No pongas nada personal en tus notas.']],
     ['Tenerlo como una aplicación', [

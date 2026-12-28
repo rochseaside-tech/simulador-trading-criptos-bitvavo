@@ -10,7 +10,7 @@ export function montar(hoja) {
   const buscar = h('input', { type: 'text', class: 'buscar', placeholder: 'Busca una palabra', 'aria-label': 'Buscar en el glosario', oninput: ev => glosario(ev.target.value) });
   hoja.append(
     h('div', { class: 'principal' }, h('h1', {}, 'Aprender'),
-      h('section', {}, h('h2', {}, 'Ocho pasos, en orden'), h('p', { class: 'texto', style: 'margin:6px 0 16px' }, 'Se marcan solos cuando los haces. No hay prisa: los dos últimos piden semanas a propósito.'), z.pasos),
+      h('section', {}, h('h2', {}, 'Ocho pasos, en orden'), h('p', { class: 'texto', style: 'margin:6px 0 16px' }, 'Son para aprender a operar tú, si te apetece: el bot no los necesita. Se marcan solos cuando los haces, y los dos últimos piden semanas a propósito.'), z.pasos),
       h('section', { class: 'zona' }, h('h2', {}, 'Glosario'), buscar, z.glosario)),
     h('aside', { class: 'lateral', 'aria-label': 'Antes de poner dinero real' }, h('h2', {}, 'Antes de poner dinero real'),
       h('p', {}, 'Si algún día te lo planteas, comprueba primero esta lista. Cumplirla no garantiza que vayas a ganar; no cumplirla es una buena razón para esperar.'),

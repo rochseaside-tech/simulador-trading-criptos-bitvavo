@@ -247,9 +247,9 @@ export function revisarRegla(d) {
   };
   const dentro = (x, a, b) => compara(x, D(a)) >= 0 && compara(x, D(b)) <= 0;
   const corta = entero('corta', 'la media rápida'), larga = entero('larga', 'la media lenta');
-  const caida = lee('caida', 'la caída que hace vender'), riesgo = lee('riesgo', 'el riesgo por operación'), pausa = lee('pausa', 'la caída que lo pausa');
+  const caida = lee('caida', 'la caída que hace vender'), riesgo = lee('riesgo', 'el riesgo por operación'), pausa = lee('pausa', 'la caída que hace saltar el freno');
   if (!(dentro(corta, 2, 200) && dentro(larga, 2, 200) && compara(corta, larga) < 0)) throw new Error('La media rápida debe tener menos velas que la lenta, y las dos entre 2 y 200.');
   if (!dentro(caida, '0.5', 50)) throw new Error('La caída que hace vender debe estar entre el 0,5 % y el 50 %.');
   if (!dentro(riesgo, '0.1', 2)) throw new Error('El riesgo por operación no puede pasar del 2 %.');
-  if (!dentro(pausa, 1, 50)) throw new Error('La caída que pausa el bot debe estar entre el 1 % y el 50 %.');
+  if (!dentro(pausa, 1, 50)) throw new Error('La caída que hace saltar el freno debe estar entre el 1 % y el 50 %.');
 }

@@ -332,10 +332,12 @@ class Bot(ConMotor):
             self.motor._guardar_latido()
             self.pasar(100)
 
-    def preparar_subida(self):
-        """Baja un rato y luego sube hasta que la media corta cruza por encima de la larga."""
+    def preparar_subida(self, regla=None):
+        """Baja un rato y luego sube hasta que la media rápida cruza por encima de la lenta."""
         self.reloj.t += 60
         self.empezar()
+        if regla:
+            self.motor.cambiar_regla(regla)
         for i in range(12):
             self.vela(45000 - 100 * i)
         self.assertEqual(self.ops("bot"), [])
@@ -397,11 +399,52 @@ class Bot(ConMotor):
         self.assertEqual(D(o[0]["precio"]), self.bolsa.precio_en(BTC, self.reloj.t))
         self.assertIn("con el simulador parado", o[0]["motivo"])
 
-    def test_se_pausa_al_caer_un_15_por_ciento_y_solo_vuelve_si_lo_reanudas(self):
-        self.preparar_subida()
+    def subir_y_desplomarse(self):
         p = D(self.ops("bot")[0]["precio"])
-        self.pasar(precio=p * 4)                                          # sube muchísimo...
-        self.pasar(precio=p * 2)                                          # ...y se desploma
+        self.pasar(precio=p * 4)
+        self.pasar(precio=p * 2)
+
+    def test_tras_el_freno_vende_y_vuelve_a_comprar_sin_que_nadie_haga_nada(self):
+        self.preparar_subida()
+        self.subir_y_desplomarse()
+        self.assertEqual((self.cartera("bot")["estado"], self.ops("bot")[-1]["lado"]), ("activa", "venta"))
+        aviso, = self.avisos("Ha saltado el freno del bot")
+        self.assertIn("volverá a comprar él solo en la próxima señal", aviso)
+        n = len(self.ops("bot"))
+        for _ in range(5):
+            self.pasar()
+        self.assertEqual((len(self.ops("bot")), len(self.avisos("Ha saltado el freno"))), (n, 1))        # una vez, y espera
+        for i in range(45):
+            self.vela(90000 - 300 * i)                                    # baja despacio, hasta cruzar hacia abajo...
+        self.assertEqual(len(self.ops("bot")), n)
+        for i in range(60):
+            if len(self.ops("bot")) > n:
+                break
+            self.vela(76500 + 300 * i)                                    # ...y vuelve a subir
+        self.assertEqual(self.ops("bot")[-1]["lado"], "compra")
+        self.assertEqual(self.motor.situacion_bot()["frenos"], 1)
+
+    def test_un_bot_de_antes_estrena_el_freno_solo_si_no_ha_operado(self):
+        def vuelve():
+            return Regla.de_json(self.cartera("bot")["regla"]).vuelve
+
+        def regla_de_antes():
+            d = json.loads(self.cartera("bot")["regla"])
+            del d["vuelve"]
+            self.bd.execute("UPDATE carteras SET regla = ? WHERE tipo = 'bot'", (json.dumps(d),))
+            self.assertFalse(vuelve())
+            self.reiniciar()
+        self.reloj.t += 60
+        self.empezar()
+        regla_de_antes()
+        self.assertTrue(vuelve())
+        self.bd.execute("UPDATE operaciones SET cartera = ? WHERE id = (SELECT MIN(id) FROM operaciones)", (self.cartera("bot")["id"],))
+        regla_de_antes()
+        self.assertFalse(vuelve())                                        # ya operaba con la otra: no se le cambia a mitad
+
+    def test_si_eliges_que_se_quede_parado_solo_vuelve_si_lo_reanudas(self):
+        self.preparar_subida(Regla(vuelve=False))
+        self.subir_y_desplomarse()
         c = self.cartera("bot")
         self.assertEqual(c["estado"], "pausada")
         self.assertEqual(self.ops("bot")[-1]["lado"], "venta")

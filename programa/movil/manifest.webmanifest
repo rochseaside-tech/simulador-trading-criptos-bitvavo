@@ -1,0 +1,16 @@
+{
+  "name": "Simulador de criptos",
+  "short_name": "Simulador",
+  "description": "Practicar con criptos: dinero ficticio y precios reales.",
+  "lang": "es",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0c2f36",
+  "theme_color": "#0c2f36",
+  "icons": [
+    { "src": "icono-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icono-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icono-512-lleno.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

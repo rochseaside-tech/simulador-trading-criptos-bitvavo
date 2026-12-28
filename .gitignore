@@ -1,0 +1,7 @@
+# lo que cada copia crea al funcionar
+datos/
+estado/
+sitio/
+programa/python/
+__pycache__/
+*.pyc

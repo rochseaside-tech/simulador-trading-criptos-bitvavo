@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0c2f36">
+<meta name="ficha" content="{{FICHA}}">
+<title>Simulador de criptos v{{VERSION}}</title>
+<link rel="icon" href="icono.svg" type="image/svg+xml">
+<script src="tema.js"></script>
+<link rel="preload" href="fuentes/archivo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="estilo.css">
+<script type="module" src="app.js"></script>
+</head>
+<body>
+<a class="saltar" href="#hoja">Ir al contenido</a>
+<header class="carril">
+  <p class="marca"><strong>Simulador de criptos</strong><span>v{{VERSION}}, con dinero ficticio</span><span id="revision" hidden></span></p>
+  <nav class="secciones" id="secciones" aria-label="Secciones"></nav>
+  <div class="precios" id="precios"></div>
+  <div class="ajustes" id="ajustes">
+    <button type="button" data-accion="guia">Guía<span class="largo"> de uso</span></button>
+    <button type="button" data-accion="tema" id="tema">Modo oscuro</button>
+    <button type="button" data-accion="apagar">Apagar</button>
+  </div>
+</header>
+<div class="cuerpo">
+  <div id="alarma" class="alarma" role="alert" hidden></div>
+  <div id="envios" class="envios" role="status"></div>
+  <main id="hoja" class="hoja" tabindex="-1"><p class="cargando">Abriendo el simulador…</p></main>
+</div>
+<dialog id="dialogo" class="dialogo"></dialog>
+<div id="nota" class="nota" role="dialog" aria-live="polite" hidden></div>
+<div id="mensaje" class="mensaje" role="status" hidden></div>
+<noscript><p class="cargando">Esta página necesita JavaScript. Ábrela con Chrome, Edge, Firefox o Safari.</p></noscript>
+</body>
+</html>

@@ -1,0 +1,59 @@
+﻿SIMULADOR DE CRIPTOS v1.0
+Dinero ficticio con los precios reales de Bitvavo.
+
+
+CÓMO ABRIRLO EN WINDOWS
+
+1. Descomprime el ZIP: clic derecho, "Extraer todo".
+2. Abre la carpeta nueva y haz doble clic en ARRANCAR.
+3. Sale una ventana negra y, enseguida, la web en tu navegador.
+   Deja la ventana negra abierta: es el simulador trabajando.
+
+No hay que instalar nada.
+
+
+SI WINDOWS TE AVISA
+
+Puede decir "Windows protegió su PC" o que no puede comprobar el editor. Lo
+hace con los programas caseros, porque no llevan la firma de una empresa.
+Pulsa "Más información" y "Ejecutar de todas formas", o "Ejecutar".
+
+Si no te da esa opción: clic derecho en el ZIP, "Propiedades", marca
+"Desbloquear", acepta y vuelve a extraerlo.
+
+
+CÓMO PARARLO
+
+Pulsa "Apagar" en el menú de la web, o cierra la ventana negra.
+No se pierde nada. Para volver, abre ARRANCAR otra vez.
+
+
+LO QUE CONVIENE SABER
+
+- Solo funciona mientras está abierto y el ordenador encendido. Mientras
+  está parado, el bot no opera y tus órdenes esperan.
+- Tus carteras se guardan en la carpeta "datos", con copias de los últimos
+  catorce días. No salen de tu ordenador.
+- Las comisiones se cambian en "configuracion.txt". Compáralas de vez en
+  cuando con las de la web de Bitvavo.
+- Mejor fuera de OneDrive o Dropbox, para que no copien tus datos a cada
+  momento.
+- Para comprobar que las cuentas están bien, haz doble clic en
+  programa\pruebas\PASAR-PRUEBAS.
+
+
+LA VERSIÓN QUE FUNCIONA SOLA
+
+Hay otra versión que vive en GitHub, trabaja sin ningún aparato encendido y
+se ve desde el móvil. Sus carteras son otras: lo que hagas aquí no aparece
+allí, ni al revés.
+
+
+EN UN MAC
+
+Usa ARRANCAR-en-Mac. Necesita Python, que es gratis (python.org).
+No se ha podido probar en un Mac de verdad.
+
+
+Este programa no tiene relación con Bitvavo. No pide claves, no entra en tu
+cuenta y no sabe enviar órdenes. No promete ganancias.

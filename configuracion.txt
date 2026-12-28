@@ -1,0 +1,21 @@
+; ============================================================
+;  CONFIGURACIÓN DEL SIMULADOR
+;
+;  Cambia solo lo que hay detrás del signo =
+;  Guarda el archivo y ya está: el simulador lo nota solo.
+;  Las operaciones que ya hiciste conservan su comisión.
+; ============================================================
+
+[comisiones]
+; Lo que cobra Bitvavo por comprar o vender al momento, en %
+orden_de_mercado = 0,25
+
+; Lo que cobra Bitvavo si pones tu precio y esperas, en %
+orden_limitada = 0,15
+
+[programa]
+; ¿Abrir el navegador al arrancar? Escribe si o no
+abrir_navegador = si
+
+; Solo hay que tocarlo si otro programa ya usa este número
+puerto = 8790

@@ -1,0 +1,1 @@
+# simulador-trading-criptos-bitvavo

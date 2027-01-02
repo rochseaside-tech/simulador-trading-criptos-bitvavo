@@ -36,7 +36,7 @@ def semanal(motor, leido: bool = True) -> str:
         l = [f"RESUMEN SEMANAL, simulador de criptos v{VERSION} (dinero ficticio, precios reales de Bitvavo)",
              f"{fecha(ahora, False)}, mi primer día simulando." if dias < 1 else
              f"Del {fecha(desde, False)} al {fecha(ahora, False)}. Llevo {dias} {'día' if dias == 1 else 'días'} simulando.", "",
-             "CÓMO VAN LAS CUATRO CARTERAS (todas empezaron con 300 €)"]
+             "CÓMO VAN LAS CARTERAS (todas empezaron con 300 €)"]
         for c in cs:
             f = bd.execute("SELECT valor FROM valoraciones WHERE cartera = ? AND momento <= ? ORDER BY momento DESC LIMIT 1",
                            (c["id"], int(desde))).fetchone()
@@ -69,14 +69,15 @@ def semanal(motor, leido: bool = True) -> str:
         dentro = ct.saldos(bd, manual["id"])
         if dentro:
             l.append("- Ahora mismo tengo: " + ", ".join(cantidad_es(q, m) for m, (q, _) in dentro.items()) + ".")
-        bot = vivas[3]
-        regla = Regla.de_json(bot["regla"])
-        l += ["", f"EL BOT (regla de ejemplo, sin demostrar: medias de {regla.corta} y {regla.larga} velas de 4 h)"]
-        ops = bd.execute("SELECT * FROM operaciones WHERE cartera = ? AND momento >= ? ORDER BY id", (bot["id"], int(desde))).fetchall()
-        if not ops:
-            l.append("- No ha operado esta semana.")
-        for o in ops:
-            l.append(f"- {fecha(o['momento'])}: {o['lado']} por {euros(D(o['total']))} a {_precio(o['precio'])}. {o['motivo']}")
+        for tipo, titulo, cada in (("bot", "EL BOT", "4 h"), ("rapido", "EL BOT RÁPIDO", "1 h")):
+            bot = ct.viva(bd, tipo)
+            regla = Regla.de_json(bot["regla"])
+            l += ["", f"{titulo} (regla de ejemplo, sin demostrar: medias de {regla.corta} y {regla.larga} velas de {cada})"]
+            ops = bd.execute("SELECT * FROM operaciones WHERE cartera = ? AND momento >= ? ORDER BY id", (bot["id"], int(desde))).fetchall()
+            if not ops:
+                l.append("- No ha operado esta semana.")
+            for o in ops:
+                l.append(f"- {fecha(o['momento'])}: {o['lado']} por {euros(D(o['total']))} a {_precio(o['precio'])}. {o['motivo']}")
         parado = motor.segundos_parado(desde)
         l += ["", f"HORAS SIN FUNCIONAR: {duracion(parado['apagado'])} con el simulador parado y {duracion(parado['sin_datos'])} sin precios fiables."
               if parado["apagado"] + parado["sin_datos"] >= 60 else "HORAS SIN FUNCIONAR: ninguna.", "",

@@ -145,7 +145,7 @@ class Recorrido(ConWeb):
 
     def test_de_la_primera_compra_al_diario(self):
         e = self.ver("estado")
-        self.assertEqual([c["nombre"] for c in e["carteras"]], ["Tu cartera", "Comprar y no tocar", "Compra periódica", "Bot de tendencia"])
+        self.assertEqual([c["nombre"] for c in e["carteras"]], ["Tu cartera", "Comprar y no tocar", "Compra periódica", "Bot de tendencia", "Bot rápido"])
         self.assertEqual(self.hechos(), [])
         self.assertEqual(self.mandar("empezar", 400)["error"], "El simulador ya está en marcha.")
 
@@ -233,7 +233,7 @@ class Recorrido(ConWeb):
         e = self.ver("estado")
         self.assertEqual((e["carteras"][0]["valor"], e["hay_guardadas"]), ("300", True))
         self.assertEqual(self.hechos(), [])
-        self.assertEqual(len(self.ver("comparativa")["guardadas"]), 4)
+        self.assertEqual(len(self.ver("comparativa")["guardadas"]), 5)
 
     def test_graficos_y_prueba_historica(self):
         for rango in ("dia", "semana", "mes", "anio"):
@@ -271,7 +271,7 @@ class Comparar(ConMotor):
         self.pasar(precio="44000")
         self.pasar(3 * DIA)
         c = vista.comparativa(self.motor)
-        yo, quieta, periodica, bot = c["carteras"]
+        yo, quieta, periodica, bot, _ = c["carteras"]
         self.assertEqual((yo["operaciones"], euros(yo["comisiones"])), (1, "0,25 €"))
         self.assertEqual(yo["resultado"], yo["valor"] - 300)
         self.assertLess(quieta["resultado"], yo["resultado"])                      # quien más tiene dentro, más cae
@@ -351,7 +351,7 @@ class LlevarseLosDatos(ConMotor):
         self.correr(3 * DIA, 7200)
         f = self.leer(resumen.csv_evolucion(self.motor))
         self.assertEqual(len({x["Día"] for x in f}), 4)
-        self.assertEqual(len(f), 16)
+        self.assertEqual(len(f), 20)
         self.assertEqual({x["Valor si vendiera todo (€)"] for x in f if x["Cartera"] == "Bot de tendencia"}, {"300"})
 
     def test_resumen_del_primer_dia(self):

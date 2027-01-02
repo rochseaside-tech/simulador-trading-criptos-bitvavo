@@ -53,7 +53,7 @@ const bienvenida = {
       h('h1', {}, 'Un bot que compra y vende Bitcoin solo, sin arriesgar un euro'),
       h('p', { class: 'texto' }, rico('Trabaja con **300 € ficticios y los precios reales de Bitvavo**. Aquí ves qué hace, por qué lo hace y si gana o pierde, con las [[comision|comisiones]] descontadas.')),
       h('p', { class: 'texto' }, rico(entrada.texto)),
-      h('ul', { class: 'cuatro' }, ['bot', 'mantener', 'periodica', 'manual'].map(k => [k, CARTERAS[k]]).map(([k, [nombre, que]]) =>
+      h('ul', { class: 'cuatro' }, ['bot', 'rapido', 'mantener', 'periodica', 'manual'].map(k => [k, CARTERAS[k]]).map(([k, [nombre, que]]) =>
         h('li', {}, h('i', { class: 'clave', style: `background:${COLOR[k]}` }), h('h3', {}, nombre), h('p', {}, que)))),
       this.accion,
       h('p', { class: 'suave texto', style: 'margin-top:24px;font-size:16px' }, 'Nadie puede prometerte que vas a ganar dinero con esto, y este simulador tampoco lo hace. Sirve para que lo compruebes con tus propios números antes de arriesgar los tuyos.')),

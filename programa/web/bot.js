@@ -1,9 +1,13 @@
-// Lo que se cuenta del bot, igual en todas las pantallas.
+// Lo que se cuenta de los bots, igual en todas las pantallas.
 import { S, dia, precio, tasa } from './util.js';
+import { recordar } from './conexion.js';
+
+/** Qué cartera quiere ver quien mira: el bot, el bot rápido o la que se lleva a mano. */
+export const cual = () => (['rapido', 'manual'].includes(recordar('ver')) ? recordar('ver') : 'bot');
 
 /** Qué está haciendo ahora mismo y a qué espera. */
 export function fraseBot(b) {
-  const c = S.estado.carteras.find(x => x.tipo === 'bot'), r = b.regla, tope = n => precio(Number(n).toFixed(0));
+  const c = S.estado.carteras.find(x => x.tipo === b.tipo), r = b.regla, tope = n => precio(Number(n).toFixed(0));
   if (b.estado === 'pausada') return `Está parado: su cartera cayó un ${tasa(r.pausa)} desde su máximo, vendió lo que tenía y no hará nada hasta que lo reanudes.`;
   if (b.corta == null) return 'Está esperando a tener suficientes velas para calcular las medias.';
   const arriba = Number(b.corta) > Number(b.larga);

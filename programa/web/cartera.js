@@ -1,14 +1,19 @@
 // Mi cartera: el bot, que trabaja solo, y al lado la cartera que llevas a mano si algún día quieres practicar.
 import { S, h, poner, zona, rico, euros, precio, tanto, tono, diaHora, dia, actualizar, mensaje, dialogo, termino } from './util.js';
-import { pedir, enviar, comoSeEnvia, SITIO, recordar, apuntar } from './conexion.js';
-import { fraseBot } from './bot.js';
+import { pedir, enviar, comoSeEnvia, SITIO, apuntar } from './conexion.js';
+import { cual, fraseBot } from './bot.js';
 import { COLOR, PASOS, MONEDAS } from './textos.js';
 import { enEje, franja, grafico } from './graficos.js';
 
 let z = null, reloj, contadas = -1;
-const cual = () => (recordar('ver') === 'manual' ? 'manual' : 'bot');
 
-/** Elige qué cartera se ve aquí: la del bot o la que llevas a mano. */
+const SIN_COMPRAS = {
+  bot: 'Aún no ha comprado nada, y es normal: solo compra cuando se da su señal. Suelen pasar unas dos semanas entre una y otra, y a veces más de un mes.',
+  rapido: 'Aún no ha comprado nada. Como decide cada hora, suele comprar unas dos veces por semana.',
+  manual: 'Aún no has comprado nada. Cuando hagas tu primera operación, aquí verás cómo se mueve tu dinero respecto a los 300 € del principio.',
+};
+
+/** Elige qué cartera se ve aquí: la de uno de los bots o la que llevas a mano. */
 export function mirar(tipo) {
   apuntar('ver', tipo);
   if (!z) return;
@@ -20,12 +25,12 @@ export function mirar(tipo) {
 }
 
 export function montar(hoja) {
-  const bot = cual() === 'bot';
+  const bot = cual() !== 'manual';
   z = { hoja, bot, urgente: h('div'), saldo: h('section'), haciendo: h('section', { class: 'haciendo' }), curva: h('div', { class: 'curva' }), tengo: h('section'), ultimas: h('section', { class: 'ultimas' }),
     paso: h('section'), novedades: h('div'), planes: h('section', { class: 'zona' }), ordenes: h('section', { class: 'zona' }), otras: h('section', { class: 'zona' }) };
   hoja.append(
     h('div', { class: 'principal' }, h('h1', {}, 'Mi cartera'),
-      h('div', { class: 'tramo quien', role: 'group', 'aria-label': 'Qué cartera ver' }, [['bot', 'El bot'], ['manual', 'A mano']].map(([k, t]) =>
+      h('div', { class: 'tramo quien', role: 'group', 'aria-label': 'Qué cartera ver' }, [['bot', 'El bot'], ['rapido', 'Bot rápido'], ['manual', 'A mano']].map(([k, t]) =>
         h('button', { type: 'button', 'aria-pressed': String(k === cual()), 'data-foco': k, onclick: () => mirar(k) }, t))),
       z.urgente, z.saldo, bot && z.haciendo, z.curva, z.tengo, bot && z.ultimas),
     h('aside', { class: 'lateral', 'aria-label': bot ? 'Qué tienes que hacer' : 'Tu siguiente paso' }, z.paso, z.novedades),
@@ -41,7 +46,7 @@ export function desmontar() {
 }
 
 export function refrescar() {
-  const e = S.estado, b = e.bot, yo = e.carteras.find(c => c.tipo === cual());
+  const e = S.estado, b = e[cual()], yo = e.carteras.find(c => c.tipo === cual());
   // lo que pide una decisión va arriba; lo que solo informa, a la derecha
   const urge = e.avisos.some(a => a.nivel !== 'info');
   zona(z.urgente, urge && [e.avisos, e.avisos_total], () => urge && avisos(e));
@@ -61,14 +66,14 @@ export function refrescar() {
 // ---------- el bot ----------
 
 const haciendo = b => [h('div', { class: 'estado-bot' }, h('h2', {}, 'Qué está haciendo'), h('span', { class: 'sin-demostrar' }, 'Regla de ejemplo, sin demostrar')),
-  h('p', { class: 'texto' }, fraseBot(b), b.estado === 'activa' && b.proxima_vela && ` Volverá a decidir el ${diaHora(b.proxima_vela / 1000)}.`)];
+  h('p', { class: 'texto' }, b.tipo === 'rapido' && 'Sigue la misma regla que el otro, pero decide cada hora. ', fraseBot(b), b.estado === 'activa' && b.proxima_vela && ` Volverá a decidir el ${diaHora(b.proxima_vela / 1000)}.`)];
 
 const nada = () => [h('h2', {}, 'No tienes que hacer nada'), h('p', {}, SITIO.solo)];
 
 async function traerUltimas() {
   try {
-    const ops = (await pedir('diario')).operaciones.filter(o => o.cartera_tipo === 'bot' && !o.guardada).slice(0, 3);
-    if (z?.bot) poner(z.ultimas, h('h2', {}, 'Lo último que ha hecho'), ops.map(o => h('article', { class: 'entrada sin-hora' },
+    const tipo = cual(), ops = (await pedir('diario')).operaciones.filter(o => o.cartera_tipo === tipo && !o.guardada).slice(0, 3);
+    if (z?.bot && tipo === cual()) poner(z.ultimas, h('h2', {}, 'Lo último que ha hecho'), ops.map(o => h('article', { class: 'entrada sin-hora' },
       h('div', {}, h('h3', {}, `${o.lado === 'compra' ? 'Compra' : 'Venta'} de ${o.nombre_moneda}`),
         h('p', { class: 'suave chico' }, `El ${diaHora(o.momento)}, a ${precio(Number(o.precio).toFixed(2))}.`), h('p', { class: 'dicho' }, o.motivo)),
       h('div', { class: 'entrada-importe' }, h('strong', {}, euros(o.lado === 'compra' ? -Number(o.total) : o.total, true)),
@@ -87,8 +92,7 @@ const saldo = yo => [
 
 async function traerCurva() {
   clearTimeout(reloj);
-  if (!contadas) return poner(z.curva, h('p', { class: 'curva-vacia' }, z.bot ? 'Aún no ha comprado nada, y es normal: solo compra cuando se da su señal, y puede tardar días. Desde entonces, aquí verás cómo se mueve su dinero.'
-    : 'Aún no has comprado nada. Cuando hagas tu primera operación, aquí verás cómo se mueve tu dinero respecto a los 300 € del principio.'));
+  if (!contadas) return poner(z.curva, h('p', { class: 'curva-vacia' }, SIN_COMPRAS[cual()]));
   try {
     const tipo = cual(), d = await pedir('comparativa'), e = S.estado, puntos = d.curvas[tipo].map(([t, x]) => [t * 1000, Number(x)]);
     if (!z || tipo !== cual()) return;
@@ -186,7 +190,7 @@ function ordenes(e) {
 }
 
 function otras(cs) {
-  return [h('h2', {}, z.bot ? '¿Va mejor que las otras tres?' : '¿Vas mejor que las otras tres?'),
+  return [h('h2', {}, z.bot ? '¿Va mejor que las demás?' : '¿Vas mejor que las demás?'),
     h('div', { class: 'desliza' }, h('table', { class: 'tabla' },
       h('thead', {}, h('tr', {}, h('th', {}, 'Cartera'), h('th', { class: 'num' }, 'Vale ahora'), h('th', { class: 'num' }, termino('neto', 'Resultado neto')))),
       h('tbody', {}, cs.map(c => h('tr', { class: c.tipo === cual() ? 'tuya' : null },

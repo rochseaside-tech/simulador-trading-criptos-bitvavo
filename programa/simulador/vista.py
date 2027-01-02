@@ -104,7 +104,7 @@ def estado(motor) -> dict:
             "planes": [{**orden(o), "precio_compra": _precio_compra(bd, o["id"])} for o in motor.planes_abiertos()],
             "avisos": [dict(a) for a in bd.execute("SELECT id, momento, nivel, texto FROM avisos WHERE visto = 0 ORDER BY id DESC LIMIT 6")],
             "avisos_total": bd.execute("SELECT COUNT(*) n FROM avisos WHERE visto = 0").fetchone()["n"],
-            "bot": motor.situacion_bot(), "parado": motor.segundos_parado(inicio), "pasos": pasos(motor, manual, ahora),
+            "bot": motor.situacion_bot(), "rapido": motor.situacion_bot("rapido"), "parado": motor.segundos_parado(inicio), "pasos": pasos(motor, manual, ahora),
             "antes_de_real": antes_de_real(motor, manual, ahora),
         }
         return r
@@ -182,6 +182,7 @@ def _curva(bd, cid: int, maximo: int = 300) -> list:
 def explicacion(cs: list, dias: int, parado: dict, transcurrido: float) -> list:
     por = {c["tipo"]: c for c in cs}
     yo, quieta, periodica, bot = por["manual"], por["mantener"], por["periodica"], por["bot"]
+    rapido = por["rapido"]
 
     def frente_a_no_tocar(quien: str, c: dict):
         dif = c["resultado"] - quieta["resultado"]
@@ -199,10 +200,14 @@ def explicacion(cs: list, dias: int, parado: dict, transcurrido: float) -> list:
         t.append(f"Ahora mismo va primera «{orden_[0]['nombre']}» ({euros(orden_[0]['resultado'], True)}) y última «{orden_[-1]['nombre']}» "
                  f"({euros(orden_[-1]['resultado'], True)}).")
     if bot["operaciones"] == 0:
-        t.append("El bot aún no ha comprado nada, así que sigue en 300 €. Solo compra cuando se da su señal, y puede tardar días.")
+        t.append("El bot aún no ha comprado nada, así que sigue en 300 €. Solo compra cuando se da su señal, y suelen pasar unas dos semanas entre una y otra.")
     else:
         frente_a_no_tocar("el bot", bot)
         t.append(f"El bot ha pagado {comisiones(bot)}.")
+    if rapido["operaciones"]:
+        t.append(f"El bot rápido ha pagado {comisiones(rapido)}. Sin ellas, su resultado sería {euros(rapido['resultado'] + rapido['comisiones'], True)}.")
+    else:
+        t.append("El bot rápido aún no ha comprado nada, así que sigue en 300 €.")
     if yo["operaciones"] == 0:
         t.append("Tu cartera sigue en 300 € porque no has operado con ella. Es opcional.")
     else:
@@ -218,6 +223,8 @@ def explicacion(cs: list, dias: int, parado: dict, transcurrido: float) -> list:
              f"{euros(en_bot) if en_bot else 'nada'} ahora mismo. Quien más tiene dentro, más sube y más baja.")
     if bot["creada"] - yo["creada"] > 3600:
         t.append(f"El bot empezó de cero el {fecha(bot['creada'], False)}, al cambiar su regla: lleva menos tiempo que las demás.")
+    if rapido["creada"] - yo["creada"] > 3600:
+        t.append(f"El bot rápido empezó el {fecha(rapido['creada'], False)}: lleva menos tiempo que las demás.")
     if dias < 1:
         t.append("Vuelve dentro de unos días: con tan pocas horas no se puede sacar ninguna conclusión.")
     elif dias < META_DIAS:

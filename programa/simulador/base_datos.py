@@ -14,7 +14,7 @@ CREATE TABLE IF NOT EXISTS ajustes (clave TEXT PRIMARY KEY, valor TEXT NOT NULL)
 CREATE TABLE IF NOT EXISTS carteras (
   id          INTEGER PRIMARY KEY,
   ronda       INTEGER NOT NULL,
-  tipo        TEXT NOT NULL CHECK (tipo IN ('manual','mantener','periodica','bot')),
+  tipo        TEXT NOT NULL CHECK (tipo IN ('manual','mantener','periodica','bot','rapido')),
   nombre      TEXT NOT NULL,
   estado      TEXT NOT NULL DEFAULT 'activa' CHECK (estado IN ('activa','pausada','archivada')),
   creada      INTEGER NOT NULL,
@@ -140,7 +140,27 @@ def abrir(ruta: Path | str) -> sqlite3.Connection:
     bd.execute("PRAGMA foreign_keys = ON")
     bd.execute("PRAGMA synchronous = FULL")
     bd.executescript(ESQUEMA)
+    _admitir_bot_rapido(bd)
     return bd
+
+
+def _admitir_bot_rapido(bd) -> None:
+    """Las carteras guardadas antes de que existiera el bot rápido no lo admiten: se copia la tabla tal cual a una que sí."""
+    if "'rapido'" in bd.execute("SELECT sql FROM sqlite_master WHERE name = 'carteras'").fetchone()["sql"]:
+        return
+    nueva = ESQUEMA[ESQUEMA.index("CREATE TABLE IF NOT EXISTS carteras"):].split(";")[0].replace("IF NOT EXISTS carteras", "carteras_nueva")
+    columnas = ", ".join(f["name"] for f in bd.execute("PRAGMA table_info(carteras)"))
+    bd.execute("PRAGMA foreign_keys = OFF")
+    try:
+        with transaccion(bd):
+            bd.execute(nueva)
+            bd.execute(f"INSERT INTO carteras_nueva ({columnas}) SELECT {columnas} FROM carteras")
+            bd.execute("DROP TABLE carteras")
+            bd.execute("ALTER TABLE carteras_nueva RENAME TO carteras")
+            if bd.execute("PRAGMA foreign_key_check").fetchone():
+                raise sqlite3.IntegrityError("la copia de las carteras no cuadra")
+    finally:
+        bd.execute("PRAGMA foreign_keys = ON")
 
 
 def leer_ajuste(bd, clave: str, defecto: str = "") -> str:

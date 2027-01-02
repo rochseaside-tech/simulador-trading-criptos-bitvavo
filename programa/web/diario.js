@@ -1,13 +1,14 @@
 // Diario: cada compra y cada venta, por qué se hizo y cómo acabó.
 import { S, h, poner, euros, precio, tasa, tono, hora, diaSemana, diaHora, actualizar, mensaje } from './util.js';
-import { pedir, enviar, comoSeEnvia, SITIO, recordar } from './conexion.js';
+import { pedir, enviar, comoSeEnvia, SITIO } from './conexion.js';
+import { cual } from './bot.js';
 
 let z = null, d = null, filtro = null, firma = '';
-const FILTROS = { bot: 'El bot', manual: 'Las mías', todas: 'Todas', avisos: 'Avisos', cortes: 'Horas sin funcionar' };
-const VACIO = { bot: 'El bot aún no ha comprado nada. Cuando lo haga, aquí verás a qué precio, por qué y cómo acabó.', manual: 'Aquí aparecerán tus compras y ventas, con lo que pensabas en ese momento.', todas: 'Aún no hay ninguna operación.' };
+const FILTROS = { bot: 'El bot', rapido: 'Bot rápido', manual: 'Las mías', todas: 'Todas', avisos: 'Avisos', cortes: 'Horas sin funcionar' };
+const VACIO = { bot: 'El bot aún no ha comprado nada. Cuando lo haga, aquí verás a qué precio, por qué y cómo acabó.', rapido: 'El bot rápido aún no ha comprado nada. Cuando lo haga, aquí verás a qué precio, por qué y cómo acabó.', manual: 'Aquí aparecerán tus compras y ventas, con lo que pensabas en ese momento.', todas: 'Aún no hay ninguna operación.' };
 
 export function montar(hoja) {
-  filtro ??= recordar('ver') === 'manual' ? 'manual' : 'bot';
+  filtro ??= cual();
   z = { filtros: h('div', { class: 'tramo filtros', role: 'group', 'aria-label': 'Qué ver' }), lista: h('div') };
   hoja.append(h('div', { class: 'principal solo' }, h('h1', {}, 'Diario'),
     h('p', { class: 'texto', style: 'margin-bottom:20px' }, 'Cada compra y cada venta: por qué se hizo y cómo acabó.'), z.filtros, z.lista));

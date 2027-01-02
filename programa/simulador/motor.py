@@ -1,4 +1,4 @@
-"""El motor: mira los precios cada pocos segundos y hace trabajar a las cuatro carteras."""
+"""El motor: mira los precios cada pocos segundos y hace trabajar a todas las carteras."""
 from __future__ import annotations
 import json
 import threading
@@ -16,7 +16,7 @@ from .base_datos import aligerar, copia_diaria, guardar_ajuste, leer_ajuste, tra
 from .bitvavo import EDAD_MAXIMA, MERCADOS, Libro, SinDatos, Vela
 from .carteras import ErrorUsuario
 from .dinero import CERO, D, UNO, al_paso, cent_abajo, euros, numero_es, porcentaje, precio_es, tasa_es, texto
-from .estrategia import H4, Regla, cruces, importe_de_compra, medias
+from .estrategia import H1, H4, Regla, cruces, importe_de_compra, medias
 
 BTC = "BTC-EUR"
 INTERVALO = 10                  # segundos entre miradas al precio
@@ -27,6 +27,8 @@ CADA_REGLAS = 60                # repasa mínimos, decimales y estado del mercad
 SEMANA = 7 * 24 * 3600
 SEMANAS_PERIODICA = 12
 IMPORTE_PERIODICA = D("25")
+VELA = {"bot": H4, "rapido": H1}     # los dos bots siguen la misma regla; solo cambia cada cuánto deciden
+HORAS_GUARDADAS = 250          # velas de 1 h que mira el bot rápido: unos diez días
 MARGEN_VELA = 20                # segundos que esperamos tras cerrarse una vela
 
 
@@ -64,6 +66,8 @@ class Motor:
         self._reglas_en: dict[str, float] = {}
         self._ultima_valoracion = 0.0
         self._intento_velas = 0.0
+        self._horas: list[Vela] = []       # las del bot rápido no se guardan: se piden unas pocas cada hora
+        self._intento_horas = 0.0
         self._valido_en: float | None = None
         self._cache_historico: tuple | None = None
         self._cache_grafico: dict = {}
@@ -73,6 +77,7 @@ class Motor:
         self._latido = float(lat) if lat else None
         self._recargar_config()
         self._estrenar_freno()
+        self._estrenar_bot_rapido()
 
     # ================= marcha y paro =================
 
@@ -109,6 +114,7 @@ class Motor:
         self._leer_precios()
         self._mirar_hueco()
         self._poner_velas_al_dia()
+        self._poner_horas_al_dia()
         corte = self._corte_por_repasar()
         repaso = self._velas_del_corte(corte) if corte else None
         self._entre = self._velas_entre_vueltas() if self.por_ratos else {}
@@ -130,7 +136,8 @@ class Motor:
         if self.motivo_sin_datos(BTC) is None:
             self._comprar_y_no_tocar(ahora)
             self._compra_periodica(ahora)
-            self._bot(ahora)
+            for tipo in ct.BOTS:
+                self._bot(tipo, ahora)
         self._avisar_planes(ahora)
         ahora_hay = self.bd.execute("SELECT COUNT(*) n FROM operaciones").fetchone()["n"]
         self._valorar(ahora, forzar_valor or ahora_hay != hubo)
@@ -346,10 +353,10 @@ class Motor:
         with self.cerrojo:
             if not self.empezado or self._latido is None or self.reloj.ahora() - self._latido > self.hueco:
                 return {}
-            desde, bot = int(self._latido) // 60 * 60000, ct.viva(self.bd, "bot")
+            desde = int(self._latido) // 60 * 60000
             vigilar = {o["mercado"] for o in self.planes_abiertos()}
             vigilar |= {o["mercado"] for o in self.bd.execute("SELECT mercado FROM ordenes WHERE estado = 'abierta'")}
-            if bot and ct.saldo(self.bd, bot["id"], "BTC")[0] > 0:
+            if any(c and ct.saldo(self.bd, c["id"], "BTC")[0] > 0 for c in (ct.viva(self.bd, t) for t in ct.BOTS)):
                 vigilar.add(BTC)
         r = {}
         for m in sorted(vigilar):
@@ -396,6 +403,30 @@ class Motor:
             pass
         self._intento_velas = ahora
 
+    def _poner_horas_al_dia(self):
+        """Las últimas velas de 1 h ya cerradas, para el bot rápido. Una consulta por hora."""
+        ahora = self.reloj.ahora()
+        limite = int(ahora - MARGEN_VELA) * 1000 // H1 * H1
+        with self.cerrojo:
+            hace_falta = ct.viva(self.bd, "rapido") is not None
+        if not hace_falta or (self._horas and self._horas[-1].inicio >= limite - H1) or ahora - self._intento_horas < 45:
+            return
+        self._intento_horas = ahora
+        try:
+            velas = self.fuente.velas(BTC, "1h", HORAS_GUARDADAS, limite - HORAS_GUARDADAS * H1, limite)
+        except SinDatos:
+            return                                    # se queda con las que tenía y lo intenta otra vez enseguida
+        with self.cerrojo:
+            self._horas = [v for v in velas if v.inicio < limite]
+
+    def _ultima_vela(self, tipo: str) -> int | None:
+        if tipo == "rapido":
+            return self._horas[-1].inicio if self._horas else None
+        return self.bd.execute("SELECT MAX(inicio) u FROM velas WHERE mercado = ?", (BTC,)).fetchone()["u"]
+
+    def _velas_desde(self, tipo: str, desde: int) -> list[Vela]:
+        return [v for v in self._horas if v.inicio >= desde] if tipo == "rapido" else self.velas_guardadas(desde)
+
     def _guardar_velas(self, velas: list, limite: int):
         with self.cerrojo, transaccion(self.bd):
             self.bd.executemany(
@@ -419,7 +450,7 @@ class Motor:
             self._crear_ronda()
 
     def empezar_de_nuevo(self):
-        """Guarda las carteras actuales tal como están y crea cuatro nuevas con 300 €."""
+        """Guarda las carteras actuales tal como están y crea otras nuevas con 300 €."""
         with self.cerrojo, transaccion(self.bd):
             for c in ct.vivas(self.bd):
                 self._archivar(c)
@@ -432,14 +463,14 @@ class Motor:
             ct.crear(self.bd, ronda, "manual", ahora)
             ct.crear(self.bd, ronda, "mantener", ahora, {"hecha": False})
             ct.crear(self.bd, ronda, "periodica", ahora, {"hechas": 0, "proxima": int(ahora)})
-            self._crear_bot(ronda, Regla(), ahora)
+            for tipo in ct.BOTS:
+                self._crear_bot(ronda, Regla(), ahora, tipo)
             self._valido_en = ahora
-            self.avisar("info", "Empiezas con cuatro carteras de 300 € ficticios. Ninguna usa dinero real.")
+            self.avisar("info", "Empiezas con cinco carteras de 300 € ficticios. Ninguna usa dinero real.")
             self._trabajar(ahora, forzar_valor=True)
 
-    def _crear_bot(self, ronda: int, regla: Regla, ahora: float) -> int:
-        ultima = self.bd.execute("SELECT MAX(inicio) u FROM velas WHERE mercado = ?", (BTC,)).fetchone()["u"]
-        return ct.crear(self.bd, ronda, "bot", ahora, {"ultima_vela": ultima, "maximo_pausa": texto(ct.INICIAL)}, regla)
+    def _crear_bot(self, ronda: int, regla: Regla, ahora: float, tipo: str = "bot") -> int:
+        return ct.crear(self.bd, ronda, tipo, ahora, {"ultima_vela": self._ultima_vela(tipo), "maximo_pausa": texto(ct.INICIAL)}, regla)
 
     def _archivar(self, c):
         for o in self.bd.execute("SELECT id FROM ordenes WHERE cartera = ? AND estado = 'abierta'", (c["id"],)).fetchall():
@@ -503,8 +534,8 @@ class Motor:
 
     # ================= bot =================
 
-    def _bot(self, ahora: float):
-        c = ct.viva(self.bd, "bot")
+    def _bot(self, tipo: str, ahora: float):
+        c = ct.viva(self.bd, tipo)
         if not c or c["estado"] != "activa":
             return
         regla, d, libro = Regla.de_json(c["regla"]), ct.datos(c), self.libros[BTC]
@@ -533,16 +564,17 @@ class Motor:
             ct.guardar_datos(self.bd, c["id"], d)
 
     def _bot_mira_velas(self, c, d: dict, regla: Regla, tiene: bool, ahora: float):
-        ultima = self.bd.execute("SELECT MAX(inicio) u FROM velas WHERE mercado = ?", (BTC,)).fetchone()["u"]
+        tipo = c["tipo"]
+        vela, ultima = VELA[tipo], self._ultima_vela(tipo)
         if ultima is None:
             return
         if d["ultima_vela"] is None:                 # primera vez: solo cuentan los cruces que vengan a partir de ahora
             d["ultima_vela"] = ultima
             ct.guardar_datos(self.bd, c["id"], d)
             return
-        if ultima <= d["ultima_vela"] or ultima < int(ahora * 1000) - 3 * H4:
+        if ultima <= d["ultima_vela"] or ultima < int(ahora * 1000) - 3 * vela:
             return
-        velas = self.velas_guardadas(d["ultima_vela"] - (regla.larga + 10) * H4)
+        velas = self._velas_desde(tipo, d["ultima_vela"] - (regla.larga + 10) * vela)
         nuevos = [(velas[i].inicio, lado) for i, lado in cruces([v.cierre for v in velas], regla).items()
                   if velas[i].inicio > d["ultima_vela"]]
         with transaccion(self.bd):
@@ -551,12 +583,12 @@ class Motor:
             if not nuevos:
                 return
             inicio, lado = nuevos[-1]                # solo importa el último cruce: es el que sigue vigente
-            cierre = inicio / 1000 + H4 / 1000
+            cierre, velas_de = (inicio + vela) / 1000, "velas de 1 hora" if tipo == "rapido" else "velas"
             tarde = f" El cruce fue el {fecha(cierre)}, con el simulador parado; actúo al precio de ahora." if ahora - cierre > max(900, self.hueco) else ""
             if lado == "arriba" and not tiene:
-                self._bot_compra(c, d, regla, f"La media de {regla.corta} velas cruzó por encima de la de {regla.larga}.{tarde}", ahora)
+                self._bot_compra(c, d, regla, f"La media de {regla.corta} {velas_de} cruzó por encima de la de {regla.larga}.{tarde}", ahora)
             elif lado == "abajo" and tiene:
-                self._bot_vende(c, d, f"La media de {regla.corta} velas cruzó por debajo de la de {regla.larga}.{tarde}", ahora)
+                self._bot_vende(c, d, f"La media de {regla.corta} {velas_de} cruzó por debajo de la de {regla.larga}.{tarde}", ahora)
 
     def _bot_compra(self, c, d: dict, regla: Regla, motivo: str, ahora: float):
         tasa = self.config.comision_mercado
@@ -568,7 +600,7 @@ class Motor:
             ej = self._comprar_auto(c, importe, f"{motivo} Compra {euros(importe)}: si baja un {tasa_es(regla.caida)}, "
                                                 f"vende y pierde unos {euros(tope)}.", ahora)
             if not ej:
-                self.avisar("aviso", f"El bot quería comprar {euros(importe)}, pero no llega al mínimo de Bitvavo.", c["id"])
+                self.avisar("aviso", f"{c['nombre']}: quería comprar {euros(importe)}, pero no llega al mínimo de Bitvavo.", c["id"])
                 return
             d["entrada"] = texto(ej.precio_medio.quantize(D("0.01")))
             d["salida"] = texto((ej.precio_medio * (UNO - regla.caida)).quantize(D("0.01")))
@@ -598,7 +630,7 @@ class Motor:
             if regla.vuelve:
                 d["frenos"], d["frenado_en"] = d.get("frenos", 0) + 1, int(ahora)
                 d["maximo_pausa"] = texto(ct.euros(self.bd, c["id"]))              # la caída vuelve a contar desde aquí
-                self.avisar("aviso", f"Ha saltado el freno del bot: {cayo}. Ha vendido todo y volverá a comprar él solo en la próxima señal.", c["id"])
+                self.avisar("aviso", f"Ha saltado el freno del {ct.NOMBRES[c['tipo']].lower() if c['tipo'] == 'rapido' else 'bot'}: {cayo}. Ha vendido todo y volverá a comprar él solo en la próxima señal.", c["id"])
             else:
                 d["pausado_en"] = int(ahora)
                 self.bd.execute("UPDATE carteras SET estado = 'pausada' WHERE id = ?", (c["id"],))
@@ -612,6 +644,14 @@ class Motor:
             with transaccion(self.bd):
                 self.bd.execute("UPDATE carteras SET regla = ? WHERE id = ?", (replace(Regla.de_json(c["regla"]), vuelve=True).a_json(), c["id"]))
 
+    def _estrenar_bot_rapido(self):
+        """A quien ya tenía las carteras en marcha se le añade el bot rápido, con sus propios 300 €, sin tocar las demás."""
+        bot = ct.viva(self.bd, "bot")
+        if bot and not ct.viva(self.bd, "rapido"):
+            with transaccion(self.bd):
+                nuevo = self._crear_bot(bot["ronda"], Regla(), self.reloj.ahora(), "rapido")
+                self.avisar("info", "Se estrena el bot rápido, con otros 300 € ficticios. Sigue la misma regla, pero decide cada hora.", nuevo)
+
     def reanudar_bot(self):
         with self.cerrojo, transaccion(self.bd):
             c = ct.viva(self.bd, "bot")
@@ -620,7 +660,7 @@ class Motor:
             d = ct.datos(c)
             d.pop("pausado_en", None)
             d["maximo_pausa"] = texto(ct.euros(self.bd, c["id"]))
-            d["ultima_vela"] = self.bd.execute("SELECT MAX(inicio) u FROM velas WHERE mercado = ?", (BTC,)).fetchone()["u"]
+            d["ultima_vela"] = self._ultima_vela("bot")
             ct.guardar_datos(self.bd, c["id"], d)
             self.bd.execute("UPDATE carteras SET estado = 'activa' WHERE id = ?", (c["id"],))
             self.avisar("info", "Has reanudado el bot. La caída que lo pausa empieza a contar de nuevo desde ahora.", c["id"])
@@ -638,28 +678,28 @@ class Motor:
             self.avisar("info", "Regla cambiada. El bot empieza de cero con 300 € y la cartera anterior queda guardada en la Comparativa.", nuevo)
             self._valorar(self.reloj.ahora(), True)
 
-    def situacion_bot(self) -> dict | None:
+    def situacion_bot(self, tipo: str = "bot") -> dict | None:
         """Cómo están las medias ahora mismo, para explicarlo en pantalla."""
-        c = ct.viva(self.bd, "bot")
+        c = ct.viva(self.bd, tipo)
         if not c:
             return None
         regla, d = Regla.de_json(c["regla"]), ct.datos(c)
-        ultima = self.bd.execute("SELECT MAX(inicio) u FROM velas WHERE mercado = ?", (BTC,)).fetchone()["u"]
+        vela, ultima = VELA[tipo], self._ultima_vela(tipo)
         corta = larga = None
         serie = []
         if ultima is not None:
-            velas = self.velas_guardadas(ultima - (regla.larga + 130) * H4)
+            velas = self._velas_desde(tipo, ultima - (regla.larga + 130) * vela)
             cierres = [v.cierre for v in velas]
             mc, ml = medias(cierres, regla.corta), medias(cierres, regla.larga)
             if ml and ml[-1] is not None:
                 corta, larga = mc[-1], ml[-1]
-            serie = [{"t": v.inicio + H4, "p": v.cierre, "c": a and a.quantize(D("0.01")), "l": b and b.quantize(D("0.01"))}
+            serie = [{"t": v.inicio + vela, "p": v.cierre, "c": a and a.quantize(D("0.01")), "l": b and b.quantize(D("0.01"))}
                      for v, a, b in zip(velas, mc, ml) if b is not None][-120:]
-        n = self.bd.execute("SELECT COUNT(*) n FROM carteras WHERE tipo = 'bot' AND ronda = ?", (c["ronda"],)).fetchone()["n"]
-        return {"estado": c["estado"], "regla": regla, "corta": corta, "larga": larga, "serie": serie, "reglas_probadas": n,
+        n = self.bd.execute("SELECT COUNT(*) n FROM carteras WHERE tipo = ? AND ronda = ?", (tipo, c["ronda"])).fetchone()["n"]
+        return {"tipo": tipo, "estado": c["estado"], "regla": regla, "corta": corta, "larga": larga, "serie": serie, "reglas_probadas": n,
                 "entrada": d.get("entrada"), "salida": d.get("salida"), "pausado_en": d.get("pausado_en"), "frenos": d.get("frenos", 0), "frenado_en": d.get("frenado_en"),
-                "ultima_vela": ultima + H4 if ultima is not None else None,
-                "proxima_vela": ultima + 2 * H4 if ultima is not None else None,
+                "ultima_vela": ultima + vela if ultima is not None else None,
+                "proxima_vela": ultima + 2 * vela if ultima is not None else None,
                 "compraria": importe_de_compra(ct.euros(self.bd, c["id"]), ct.euros(self.bd, c["id"]), regla, self.config.comision_mercado)}
 
     # ================= órdenes manuales =================

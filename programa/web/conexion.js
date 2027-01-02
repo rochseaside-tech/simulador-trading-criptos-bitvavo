@@ -38,7 +38,7 @@ export function alarma(e, parado) {
 /** La primera pantalla: se enseña hasta que empiezas. */
 export const entrada = {
   falta: e => !e.empezado,
-  texto: 'Para saber si lo hace bien compite con otras tres [[cartera|carteras]], también de 300 €. **No tienes que hacer nada**: basta con dejar este programa abierto.',
+  texto: 'Para saber si lo hace bien compite con otras [[cartera|carteras]], también de 300 €. **No tienes que hacer nada**: basta con dejar este programa abierto.',
   boton: () => 'Empezar con 300 € ficticios',
   entrar: () => pedir('empezar', {}),
 };

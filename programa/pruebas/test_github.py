@@ -214,7 +214,7 @@ class Memoria(ConGitHub):
 
     def test_empieza_sola_y_sigue_donde_estaba(self):
         self.vuelta()
-        self.assertEqual([c["tipo"] for c in self.consulta("SELECT tipo FROM carteras")], ["manual", "mantener", "periodica", "bot"])
+        self.assertEqual([c["tipo"] for c in self.consulta("SELECT tipo FROM carteras")], ["manual", "mantener", "periodica", "bot", "rapido"])
         self.assertEqual((len(self.ops("mantener")), len(self.ops("periodica"))), (1, 1))
         for _ in range(3):
             self.vuelta()
@@ -384,7 +384,7 @@ class Peticiones(ConGitHub):
         self.assertEqual(self.ops()[0]["aprendido"], "Compré con prisa")
         self.pedir("empezar-de-nuevo")
         self.vuelta(1)
-        self.assertEqual((self.ver("estado")["carteras"][0]["valor"], len(self.ver("comparativa")["guardadas"])), ("300", 5))
+        self.assertEqual((self.ver("estado")["carteras"][0]["valor"], len(self.ver("comparativa")["guardadas"])), ("300", 6))
 
     def test_un_fallo_del_programa_no_atasca_las_demas(self):
         a, b = self.comprar(), self.comprar("20")

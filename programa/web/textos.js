@@ -82,24 +82,25 @@ export const CARTERAS = {
   mantener: ['Comprar y no tocar', 'Compra 300 € de Bitcoin el primer día y no hace nada más. Es la rival a la que tiene que ganar.'],
   periodica: ['Compra periódica', 'Compra 25 € de Bitcoin cada semana durante doce semanas.'],
   bot: ['Bot de tendencia', 'Compra y vende él solo, con una regla sencilla. Es un ejemplo sin demostrar.'],
+  rapido: ['Bot rápido', 'La misma regla, pero decide cada hora. Sirve para ver cuánto se va en comisiones al operar más.'],
 };
 
-export const COLOR = Object.fromEntries(['manual', 'mantener', 'periodica', 'bot', 'precio', 'rapida', 'lenta'].map(k => [k, `var(--s-${k})`]));
+export const COLOR = Object.fromEntries(['manual', 'mantener', 'periodica', 'bot', 'rapido', 'precio', 'rapida', 'lenta'].map(k => [k, `var(--s-${k})`]));
 export const MONEDAS = { 'BTC-EUR': ['BTC', 'Bitcoin', 'bitcoin'], 'ETH-EUR': ['ETH', 'Ethereum', 'ethereum'] };
 
 /** La guía de uso. Lo que depende de dónde funciona el simulador está en conexion.js. */
 export const GUIA = [
   ['Qué es esto', [
-    'Un bot que compra y vende Bitcoin él solo, y otras tres carteras para saber si lo hace bien. Los precios son los reales de Bitvavo; el dinero es ficticio.',
+    'Un bot que compra y vende Bitcoin él solo, y otras carteras para saber si lo hace bien. Los precios son los reales de Bitvavo; el dinero es ficticio.',
     'No pide tus claves de Bitvavo, no entra en tu cuenta y no sabe enviar órdenes de verdad. Solo lee precios públicos. Tampoco tiene relación con Bitvavo.']],
   ['Qué tienes que hacer', [
-    'Nada. Cada cuatro horas, el bot decide si compra, vende o espera. En «Mi cartera» ves cómo va y qué está haciendo.',
+    'Nada. El bot decide cada cuatro horas si compra, vende o espera, y el bot rápido, cada hora. En «Mi cartera» ves cómo va y qué está haciendo.',
     'Si algún día quieres practicar tú, pulsa «A mano»: es otra cartera, con sus propios 300 €, y te va diciendo el siguiente paso.',
     'Las palabras con una línea de puntos debajo se explican al pulsarlas.']],
   ['Qué hay en cada sección', [
     '**Mi cartera**: cuánto vale la del bot, qué está haciendo y qué ha hecho. En «A mano», la que llevas tú.',
     '**Operar**: comprar y vender tú. Es opcional.',
-    '**Comparativa**: las cuatro carteras frente a frente, y la regla del bot probada con precios antiguos.',
+    '**Comparativa**: todas las carteras frente a frente, y la regla del bot probada con precios antiguos.',
     '**Diario**: cada compra y cada venta, por qué se hizo y cómo acabó.',
     '**Aprender**: el glosario, ocho pasos para practicar y la lista para decidir si algún día pasas a dinero real.']],
   ['Cómo se hacen las cuentas', [

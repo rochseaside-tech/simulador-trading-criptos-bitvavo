@@ -1,6 +1,6 @@
 """Una vuelta del simulador en los ordenadores de GitHub, sin que haga falta ningún aparato encendido.
 
-Cada pocos minutos: trae las carteras, mira los precios públicos de Bitvavo, hace trabajar a las cuatro carteras ficticias,
+Cada pocos minutos: trae las carteras, mira los precios públicos de Bitvavo, hace trabajar a las carteras ficticias,
 cumple lo que hayas enviado desde el móvil, lo guarda todo y deja preparado el panel para publicarlo. Diez minutos después,
 el reloj (`en_github.py reloj`) pide la revisión siguiente.
 
@@ -254,7 +254,7 @@ def novedades(motor: Motor) -> list:
     if hasta < 0:
         return []
     return [a["texto"] for a in bd.execute(
-        "SELECT a.texto FROM avisos a LEFT JOIN carteras c ON c.id = a.cartera WHERE a.id > ? AND (a.nivel <> 'info' OR c.tipo IN ('manual','bot')) "
+        "SELECT a.texto FROM avisos a LEFT JOIN carteras c ON c.id = a.cartera WHERE a.id > ? AND (a.nivel <> 'info' OR c.tipo IN ('manual','bot','rapido')) "
         "ORDER BY a.id", (hasta,))]
 
 

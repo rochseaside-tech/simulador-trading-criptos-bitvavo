@@ -9,7 +9,8 @@ from decimal import Decimal
 
 from .dinero import CERO, D, UNO, cent_abajo, texto
 
-H4 = 4 * 3600 * 1000          # una vela de 4 horas, en milisegundos
+H1 = 3600 * 1000              # una vela de 1 hora, en milisegundos
+H4 = 4 * H1                   # una vela de 4 horas
 
 
 @dataclass(frozen=True)

@@ -14,9 +14,9 @@ class Comienzo(ConMotor):
         self.assertFalse(self.motor.empezado)
         self.assertEqual(self.bd.execute("SELECT COUNT(*) FROM operaciones").fetchone()[0], 0)
 
-    def test_cuatro_carteras_separadas(self):
+    def test_cinco_carteras_separadas(self):
         self.empezar()
-        self.assertEqual([c["tipo"] for c in ct.vivas(self.bd)], ["manual", "mantener", "periodica", "bot"])
+        self.assertEqual([c["tipo"] for c in ct.vivas(self.bd)], ["manual", "mantener", "periodica", "bot", "rapido"])
         self.assertTrue(all(c["inicial"] == "300" for c in ct.vivas(self.bd)))
         self.assertEqual(self.cartera("manual")["euros"], "300")
         self.assertEqual(self.cartera("mantener")["euros"], "0")          # todo en BTC el primer día
@@ -43,9 +43,9 @@ class Comienzo(ConMotor):
         self.motor.ordenar(self.pedido(importe="50"))
         self.motor.ordenar(self.pedido(tipo="limitada", importe="50", precio="40000"))
         self.motor.empezar_de_nuevo()
-        self.assertEqual(len(ct.vivas(self.bd)), 4)
+        self.assertEqual(len(ct.vivas(self.bd)), 5)
         viejas = self.bd.execute("SELECT * FROM carteras WHERE estado = 'archivada'").fetchall()
-        self.assertEqual(len(viejas), 4)
+        self.assertEqual(len(viejas), 5)
         self.assertEqual(D(viejas[0]["valor_final"]), D("299.75"))        # 50 € comprados y valorados con comisión
         self.assertEqual(self.bd.execute("SELECT COUNT(*) FROM ordenes WHERE estado = 'abierta'").fetchone()[0], 0)
         self.assertEqual(self.cartera("manual")["euros"], "300")
@@ -408,12 +408,12 @@ class Bot(ConMotor):
         self.preparar_subida()
         self.subir_y_desplomarse()
         self.assertEqual((self.cartera("bot")["estado"], self.ops("bot")[-1]["lado"]), ("activa", "venta"))
-        aviso, = self.avisos("Ha saltado el freno del bot")
+        aviso, = self.avisos("Ha saltado el freno del bot:")
         self.assertIn("volverá a comprar él solo en la próxima señal", aviso)
         n = len(self.ops("bot"))
         for _ in range(5):
             self.pasar()
-        self.assertEqual((len(self.ops("bot")), len(self.avisos("Ha saltado el freno"))), (n, 1))        # una vez, y espera
+        self.assertEqual((len(self.ops("bot")), len(self.avisos("Ha saltado el freno del bot:"))), (n, 1))        # una vez, y espera
         for i in range(45):
             self.vela(90000 - 300 * i)                                    # baja despacio, hasta cruzar hacia abajo...
         self.assertEqual(len(self.ops("bot")), n)
@@ -482,6 +482,77 @@ class Bot(ConMotor):
             Regla(riesgo=D("0.03"))
         with self.assertRaises(ValueError):
             Regla(corta=50, larga=20)
+
+
+class BotRapido(ConMotor):
+    def hora(self, precio):
+        """Pasa una vela entera de 1 h a ese precio, mirando cada diez minutos como en GitHub."""
+        self.bolsa.poner(precio, desde=self.reloj.t + 1)
+        for _ in range(6):
+            self.reloj.t += 500
+            self.motor._guardar_latido()
+            self.pasar(100)
+
+    def bajar_y_subir(self):
+        self.reloj.t += 60
+        self.empezar()
+        for i in range(12):
+            self.hora(45000 - 100 * i)
+        self.assertEqual(self.ops("rapido"), [])
+        for i in range(60):
+            if self.ops("rapido"):
+                return
+            self.hora(44500 + 150 * i)
+
+    def test_compra_antes_que_el_otro_y_con_el_mismo_limite_de_riesgo(self):
+        self.bajar_y_subir()
+        o, = self.ops("rapido")
+        self.assertIn("La media de 20 velas de 1 hora cruzó por encima", o["motivo"])
+        self.assertTrue(D("105") < D(o["total"]) <= D("109.61"), o["total"])
+        self.assertEqual(self.ops("bot"), [])                             # cada uno con su dinero y su ritmo
+        self.assertEqual(self.cartera("bot")["euros"], "300")
+
+    def test_sale_de_emergencia_y_decide_con_velas_cerradas(self):
+        self.bajar_y_subir()
+        p = D(self.ops("rapido")[0]["precio"])
+        self.assertLessEqual(self.motor._horas[-1].inicio / 1000 + H, self.reloj.t)
+        self.pasar(precio=(p * D("0.94")).quantize(D(1)))
+        self.assertIn("emergencia", self.ops("rapido")[1]["motivo"])
+
+    def test_pide_las_velas_una_vez_por_hora(self):
+        self.reloj.t += 60
+        self.empezar()
+        self.pasar()
+        self.bolsa.consultas.clear()
+        for _ in range(12):
+            self.hora(45000)
+        self.assertEqual(self.bolsa.consultas.count("velas 1h"), 12)
+
+    def test_se_anade_a_unas_carteras_de_antes_sin_tocarlas(self):
+        self.empezar()
+        self.motor.ordenar(self.pedido(importe="50"))
+        bd, rapido = self.bd, self.cartera("rapido")["id"]
+        for t in ("valoraciones", "avisos"):
+            bd.execute(f"DELETE FROM {t} WHERE cartera = ?", (rapido,))
+        bd.execute("DELETE FROM carteras WHERE id = ?", (rapido,))
+        viejo = bd.execute("SELECT sql FROM sqlite_master WHERE name = 'carteras'").fetchone()["sql"].replace(",'rapido'", "")
+        bd.execute("PRAGMA foreign_keys = OFF")
+        bd.execute(viejo.replace("carteras", "vieja", 1))
+        bd.execute("INSERT INTO vieja SELECT * FROM carteras")
+        bd.execute("DROP TABLE carteras")
+        bd.execute("ALTER TABLE vieja RENAME TO carteras")
+        with self.assertRaises(Exception):
+            bd.execute("UPDATE carteras SET tipo = 'rapido'")
+        foto = lambda: ([tuple(f) for f in self.bd.execute("SELECT * FROM carteras WHERE tipo <> 'rapido' ORDER BY id")],      # noqa: E731
+                        [tuple(f) for f in self.bd.execute("SELECT * FROM operaciones ORDER BY id")])
+        antes = foto()
+        self.reiniciar()
+        self.assertEqual(foto(), antes)
+        self.assertEqual((self.cartera("rapido")["euros"], len(self.avisos("Se estrena el bot rápido"))), ("300", 1))
+        self.assertEqual(self.bd.execute("PRAGMA foreign_keys").fetchone()[0], 1)
+        self.reiniciar()
+        self.assertEqual(len(self.avisos("Se estrena el bot rápido")), 1)
+        self.pasar()
 
 
 class Configuracion(ConMotor):

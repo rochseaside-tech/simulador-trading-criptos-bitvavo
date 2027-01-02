@@ -223,7 +223,7 @@ export const revision = e => (e.ahora - e.revisado > DIA ? `Última revisión: $
 
 export const entrada = {
   falta: e => !e.empezado || !recordar('visto'),
-  texto: 'Para saber si lo hace bien compite con otras tres [[cartera|carteras]], también de 300 €. **Trabajan solas, día y noche**: no hay que hacer nada ni tener nada encendido.',
+  texto: 'Para saber si lo hace bien compite con otras [[cartera|carteras]], también de 300 €. **Trabajan solas, día y noche**: no hay que hacer nada ni tener nada encendido.',
   boton: e => (e.empezado ? 'Ver el bot' : ''),
   espera: 'Tus carteras se están preparando. Tarda unos minutos y esta página se actualiza sola.',
   entrar: async () => apuntar('visto', 1),
@@ -250,8 +250,8 @@ export const SITIO = {
   ],
   guia: [
     ['Cómo funciona sola', [
-      'El simulador vive en GitHub, una web que guarda programas y también los pone en marcha. Cada diez minutos, más o menos, mira los precios, hace trabajar a las cuatro carteras y actualiza esta página. No hace falta que tengas nada encendido.',
-      'GitHub a veces se retrasa. Al bot casi le da igual, porque decide cada cuatro horas. Si pasan más de 45 minutos sin revisar, queda apuntado en el Diario y no se inventa lo que habría hecho.',
+      'El simulador vive en GitHub, una web que guarda programas y también los pone en marcha. Cada diez minutos, más o menos, mira los precios, hace trabajar a todas las carteras y actualiza esta página. No hace falta que tengas nada encendido.',
+      'GitHub a veces se retrasa. A los bots casi les da igual, porque deciden cada hora o cada cuatro. Si pasan más de 45 minutos sin revisar, queda apuntado en el Diario y no se inventa lo que habría hecho.',
       'Los precios de esta página sí son en directo: los lee tu móvil cada pocos segundos.']],
     ['Avisos', [
       'Cuando el bot compra, vende o le salta el freno, GitHub te escribe un correo. También si operas a mano y una de tus órdenes se hace o el precio llega a una de tus salidas.']],

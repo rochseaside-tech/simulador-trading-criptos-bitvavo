@@ -1,17 +1,17 @@
-// Comparativa: las cuatro carteras frente a frente, y la regla del bot probada con precios antiguos.
-import { S, h, poner, zona, rico, termino, euros, precio, tanto, tono, numero, tasa, diaAnio, diaHora, dia, mes, actualizar, copiar, dialogo, mensaje } from './util.js';
-import { pedir, enviar, comoSeEnvia, archivo, SITIO, recordar } from './conexion.js';
-import { fraseBot, fraseFreno } from './bot.js';
+// Comparativa: las carteras frente a frente, y la regla del bot probada con precios antiguos.
+import { S, h, poner, zona, rico, termino, euros, precio, tanto, tono, numero, tasa, diaAnio, diaHora, dia, hora, mes, actualizar, copiar, dialogo, mensaje } from './util.js';
+import { pedir, enviar, comoSeEnvia, archivo, SITIO } from './conexion.js';
+import { cual, fraseBot, fraseFreno } from './bot.js';
 import { COLOR } from './textos.js';
 import { enEje, grafico } from './graficos.js';
 
 let z = null, prueba = null, reloj, relojPrueba;
 
 export function montar(hoja) {
-  z = { cuando: h('p', { class: 'suave chico', style: 'margin:-10px 0 16px', hidden: !SITIO.deCuando }), grafico: h('div'), tabla: h('div'), explica: h('div', { class: 'explica' }), bot: h('section'), graficoBot: h('div', { style: 'margin-top:18px' }), prueba: h('section', { class: 'zona' }), guardadas: h('section', { class: 'zona' }) };
+  z = { cuando: h('p', { class: 'suave chico', style: 'margin:-10px 0 16px', hidden: !SITIO.deCuando }), grafico: h('div'), tabla: h('div'), explica: h('div', { class: 'explica' }), bot: h('section'), graficoBot: h('div', { style: 'margin-top:18px' }), rapido: h('section', { class: 'zona' }), prueba: h('section', { class: 'zona' }), guardadas: h('section', { class: 'zona' }) };
   hoja.append(
     h('div', { class: 'principal' }, h('h1', {}, 'Comparativa'),
-      h('p', { class: 'texto', style: 'margin-bottom:20px' }, rico('Las cuatro carteras empezaron con 300 €. La rival es [[notocar|comprar y no tocar]]: si el bot no le gana, tanto comprar y vender no está sirviendo de nada.')),
+      h('p', { class: 'texto', style: 'margin-bottom:20px' }, rico('Todas las carteras empezaron con 300 €. La rival es [[notocar|comprar y no tocar]]: si un bot no le gana, tanto comprar y vender no está sirviendo de nada.')),
       z.cuando, z.grafico, z.tabla),
     h('aside', { class: 'lateral', 'aria-label': 'Explicación' }, h('section', {}, h('h2', {}, 'Qué quieren decir estos números'), z.explica),
       h('section', { class: 'tramo-lateral' }, h('h2', {}, 'Llévate tus datos'),
@@ -19,7 +19,7 @@ export function montar(hoja) {
         h('div', { class: 'botonera' }, h('button', { type: 'button', class: 'boton', onclick: resumen }, 'Copiar resumen semanal'),
           h('a', { class: 'boton secundario', href: archivo('operaciones'), download: '' }, 'Descargar operaciones (CSV)'),
           h('a', { class: 'boton secundario', href: archivo('evolucion'), download: '' }, 'Descargar evolución (CSV)')))),
-    h('div', { class: 'ancho' }, h('div', { class: 'zona' }, z.bot, z.graficoBot, z.prueba, z.guardadas),
+    h('div', { class: 'ancho' }, h('div', { class: 'zona' }, z.bot, z.graficoBot, z.rapido, z.prueba, z.guardadas),
       h('p', { class: 'pie' }, h('button', { type: 'button', class: 'enlace', onclick: deNuevo }, 'Empezar una simulación nueva'), ' La actual no se borra: queda guardada aquí.')));
   traer();
   traerPrueba();
@@ -33,6 +33,7 @@ export function desmontar() {
 
 export function refrescar() {
   bot();
+  rapido();
   const r = S.estado.bot.regla;
   if (prueba && Object.keys(r).some(k => Number(r[k]) !== Number(prueba.regla[k]))) reglaNueva();
 }
@@ -59,12 +60,13 @@ async function traer() {
 
 function pintar(d) {
   bot();
+  rapido();
   if (SITIO.deCuando) z.cuando.textContent = SITIO.deCuando(S.estado);
   grafico(z.grafico, {
     series: d.carteras.map(c => ({ nombre: c.nombre, color: COLOR[c.tipo], puntos: d.curvas[c.tipo].map(([t, v]) => [t * 1000, Number(v)]) })),
     alto: w => Math.min(460, Math.max(330, w * 0.36)), nombres: true, amplitud: 6, eje: enEje, valor: n => euros(n),
     referencia: { valor: 300, texto: 'los 300 € del principio' },
-    descripcion: `Valor de las cuatro carteras desde el ${diaAnio(d.inicio)}. ${d.carteras.map(c => `${c.nombre}: ${euros(c.valor)}`).join('. ')}.`,
+    descripcion: `Valor de las carteras desde el ${diaAnio(d.inicio)}. ${d.carteras.map(c => `${c.nombre}: ${euros(c.valor)}`).join('. ')}.`,
   });
   zona(z.tabla, d.carteras, () => tabla('Vale ahora', d.carteras));
   zona(z.explica, d.explicacion, () => d.explicacion.map(t => h('p', {}, t)));
@@ -85,9 +87,9 @@ const tabla = (valor, lista) => h('div', { class: 'desliza', style: 'margin-top:
 function fila(c) {
   const g = c.estado === 'archivada', r = c.regla && JSON.parse(c.regla);
   const dato = (i, clase, ...x) => h('td', { class: `num ${clase}`, role: 'cell' }, h('span', { class: 'rotulo' }, NUMEROS[i]()), x);
-  return h('tr', { class: c.tipo === (recordar('ver') === 'manual' ? 'manual' : 'bot') && !g ? 'tuya' : null, role: 'row' },
+  return h('tr', { class: c.tipo === cual() && !g ? 'tuya' : null, role: 'row' },
     h('td', { role: 'cell' }, h('i', { class: 'clave', style: `background:${COLOR[c.tipo]}` }), h('strong', {}, c.nombre), c.estado === 'pausada' && ' (parado)',
-      c.tipo === 'bot' && h('small', {}, `Regla de ejemplo, sin demostrar${g || r.corta !== 20 || r.larga !== 50 ? `: medias de ${r.corta} y ${r.larga}` : ''}`),
+      r && h('small', {}, `${c.tipo === 'rapido' ? 'Decide cada hora. ' : ''}Regla de ejemplo, sin demostrar${g || r.corta !== 20 || r.larga !== 50 ? `: medias de ${r.corta} y ${r.larga}` : ''}`),
       c.tipo === 'periodica' && h('small', {}, c.hechas >= c.semanas ? 'Ya hizo sus 12 compras' : g ? `Hizo ${c.hechas} de ${c.semanas} compras` : `${c.hechas} de ${c.semanas} compras; la próxima, el ${dia(c.proxima)}`),
       g && h('small', {}, `Del ${diaAnio(c.creada)} al ${diaAnio(c.archivada)}`)),
     h('td', { class: 'num', role: 'cell' }, euros(c.valor)), dato(0, tono(c.resultado), h('strong', {}, euros(c.resultado, true)), h('small', {}, tanto(c.rendimiento, true))),
@@ -114,7 +116,7 @@ async function resumen() {
 function deNuevo() {
   dialogo({
     titulo: '¿Empezar una simulación nueva?', cerrar: 'Seguir con la mía',
-    cuerpo: [h('p', {}, 'Las cuatro carteras vuelven a 300 € y los pasos para aprender empiezan desde el principio.'),
+    cuerpo: [h('p', {}, 'Todas las carteras vuelven a 300 € y los pasos para aprender empiezan desde el principio.'),
       h('p', {}, 'Las actuales no se borran: quedan guardadas en la Comparativa y en el Diario. Empezar otra vez cada vez que vas perdiendo es engañarse, así que hazlo solo si tienes un motivo.'), comoSeEnvia()],
     acciones: [{ texto: 'Empezar de nuevo', hacer: async () => {
       if (await enviar('empezar-de-nuevo', {}, 'Empezar una simulación nueva')) mensaje('Simulación nueva en marcha');
@@ -146,6 +148,14 @@ function bot() {
     alto: 260, nombres: true, eje: n => numero(n, 0), valor: n => precio(Math.round(n)), vacio: 'Descargando las velas de Bitvavo…',
     descripcion: `Precio de Bitcoin y las dos medias que mira el bot, en velas de 4 horas.`,
   });
+}
+
+/** El experimento de operar más a menudo. Las cifras son de una prueba hecha aparte una sola vez, con la regla sin retocar. */
+function rapido() {
+  const b = S.estado.rapido;
+  zona(z.rapido, [b.corta, b.entrada, b.salida, b.proxima_vela, b.frenos], () => [h('h2', {}, 'El bot rápido'),
+    h('p', { class: 'texto' }, fraseBot(b), b.proxima_vela && ` Volverá a mirar a las ${hora(b.proxima_vela / 1000)}.`),
+    h('p', { class: 'texto suave' }, 'Sirve para ver cuánto cuesta operar más a menudo. De enero de 2026 a enero de 2027, con precios reales y 300 €, esta regla habría acabado en 255 € decidiendo cada hora, con 51 € de comisiones. Decidiendo cada cuatro horas, en 288 €, con 13 €.')]);
 }
 
 function reanudar() {

@@ -13,12 +13,14 @@ INICIAL = D("300")
 MONEDA = {"BTC-EUR": "BTC", "ETH-EUR": "ETH"}
 NOMBRE = {"BTC-EUR": "Bitcoin", "ETH-EUR": "Ethereum"}
 MERCADO = {v: k for k, v in MONEDA.items()}
-TIPOS = ("manual", "mantener", "periodica", "bot")
+TIPOS = ("manual", "mantener", "periodica", "bot", "rapido")
+BOTS = ("bot", "rapido")
 NOMBRES = {
     "manual": "Tu cartera",
     "mantener": "Comprar y no tocar",
     "periodica": "Compra periódica",
     "bot": "Bot de tendencia",
+    "rapido": "Bot rápido",
 }
 
 

@@ -4,14 +4,15 @@ Un bot que compra y vende Bitcoin **él solo**, con 300 € **ficticios** y los 
 
 **[Abrir el panel](https://rochseaside-tech.github.io/simulador-trading-criptos-bitvavo/)**
 
-No hay que hacer nada. Cada cuatro horas, el bot decide si compra, vende o espera. Cuando hace algo, GitHub avisa por correo.
+No hay que hacer nada. El bot decide cada cuatro horas si compra, vende o espera. Cuando hace algo, GitHub avisa por correo.
 
-## Las cuatro carteras
+## Las carteras
 
 1. **Bot de tendencia**: compra y vende solo. Si su cartera cae un 15 % desde su máximo, vende todo y espera la siguiente señal. Su regla es un ejemplo sin demostrar.
-2. **Comprar y no tocar**: todo en Bitcoin el primer día. Es la rival a la que el bot tiene que ganar.
-3. **Compra periódica**: 25 € de Bitcoin por semana, durante doce semanas.
-4. **Tu cartera**: opcional, para practicar a mano con Bitcoin y Ethereum.
+2. **Bot rápido**: la misma regla, pero decide cada hora. Sirve para ver cuánto se va en comisiones al operar más a menudo.
+3. **Comprar y no tocar**: todo en Bitcoin el primer día. Es la rival a la que el bot tiene que ganar.
+4. **Compra periódica**: 25 € de Bitcoin por semana, durante doce semanas.
+5. **Tu cartera**: opcional, para practicar a mano con Bitcoin y Ethereum.
 
 ## Lo que lo mantiene en marcha
 

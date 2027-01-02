@@ -24,6 +24,7 @@
   --s-mantener: #2f6fd6;
   --s-periodica: #00998a;
   --s-bot: #a83f94;
+  --s-rapido: #883207;
   --s-precio: #45616a;
   --s-rapida: #8d2f7c;
   --s-lenta: #cf74bd;
@@ -53,6 +54,7 @@
   --s-mantener: #4f80dc;
   --s-periodica: #3ab59a;
   --s-bot: #cc4a9b;
+  --s-rapido: #9c5a34;
   --s-precio: #b9cdd1;
   --s-rapida: #e277c3;
   --s-lenta: #9c5089;
@@ -476,6 +478,7 @@ textarea { width: 100%; min-height: 72px; resize: vertical; display: block; }
   .ficha { min-height: 42px; padding: 6px 13px; }
   .tramo { display: flex; width: 100%; }
   .tramo button { flex: 1 1 auto; min-height: 44px; padding: 4px 6px; }
+  .quien button { min-width: 0; }
   .filtros { display: grid; grid-template-columns: 1fr 1fr; gap: 1px; background: var(--borde); }
   .filtros button:not([aria-pressed=true]) { background: var(--fondo); }
   .filtros button + button { border-left: 0; }
